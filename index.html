@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>转盘抽奖</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="right-buttons">
+      <button id="modeBtn" class="circle-btn" title="选择模式">模式</button>
+      <button id="downloadBtn" class="circle-btn" title="下载页面">下载</button>
+      <button id="settingsBtn" class="circle-btn" title="设置与自定义">设置</button>
+    </div>
+  </div>
+
+  <main>
+    <div class="wheel-area">
+      <canvas id="wheel" width="600" height="600" aria-label="转盘"></canvas>
+      <div id="centerBtn" class="center-btn" role="button" tabindex="0">开始</div>
+      <div class="arrow">▲</div>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn">开始转转盘</button>
+    </div>
+  </main>
+
+  <!-- 模态：选择模式 -->
+  <div id="modeModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <h3>选择模式</h3>
+      <div class="mode-list">
+        <label><input type="radio" name="mode" value=""> 无（默认）</label>
+        <label><input type="radio" name="mode" value="抽人"> 抽人</label>
+        <label><input type="radio" name="mode" value="抽惩罚"> 抽惩罚</label>
+        <label><input type="radio" name="mode" value="抽荣誉"> 抽荣誉</label>
+        <label><input type="radio" name="mode" value="抽奖励"> 抽奖励</label>
+      </div>
+      <div class="modal-actions"><button id="modeClose">关闭</button></div>
+    </div>
+  </div>
+
+  <!-- 模态：设置与自定义 -->
+  <div id="settingsModal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <h3>设置与自定义</h3>
+      <div>
+        <label>转盘项目（每行一项）：</label>
+        <textarea id="itemsInput" rows="6" placeholder="示例：张三\n李四\n惩罚：做俯卧撑"></textarea>
+      </div>
+      <div>
+        <label>修改密码（留空则不设置密码）：</label>
+        <input id="setPassword" type="password" placeholder="设置密码">
+      </div>
+      <div>
+        <label>已有密码请输入以进入编辑：</label>
+        <input id="enterPassword" type="password" placeholder="已有密码">
+        <button id="unlockBtn">解锁编辑</button>
+      </div>
+      <div class="modal-actions">
+        <button id="saveSettings">保存</button>
+        <button id="settingsClose">关闭</button>
+      </div>
+      <p class="note">设置会保存在本地（localStorage）。若设置了密码，编辑时需要输入密码。</p>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>
