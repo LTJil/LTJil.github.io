@@ -3,92 +3,165 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>转盘抽奖</title>
+<title>转盘抽奖（UI 优化版）</title>
 <style>
 :root{
-  --bg:#f6f6f6;
-  --card:#ffffff;
-  --text:#111;
-  --muted:#666;
-  --accent:#ff6b6b;
-  --wheel-size:420px;
-  --wheel-outline:#2b7cff;
-  --arrow-color:#ff3b3b;
-  --spin-speed:0.35s; /* 单圈时间：越小越快 */
+  --bg: #f4f8ff;
+  --card: #ffffff;
+  --text: #0f1724;
+  --muted: #6b7280;
+  --primary: #5fb0ff;      /* 主色：浅蓝 */
+  --primary-600: #3aa0ff;
+  --accent: var(--primary);
+  --wheel-size: 420px;
+  --wheel-outline: #2b7cff;
+  --arrow-color: #ff3b3b;
   --label-font-size:12px;
+  --fast-velocity:1800; /* deg/s */
+  --shadow-lg: 0 18px 50px rgba(30,64,175,0.08);
+  --radius: 12px;
 }
+
+/* Basic reset */
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;font-family:Segoe UI, Roboto, "PingFang SC", "Microsoft YaHei", Helvetica, Arial;}
+html,body{height:100%;margin:0;font-family:Inter, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", Helvetica, Arial;}
 body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:stretch}
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:transparent}
-.back-btn{background:transparent;border:0;color:var(--muted);font-size:14px;cursor:pointer}
-.title{font-weight:600}
-.top-right{display:flex;gap:8px}
-.circle-btn{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,0.06);cursor:pointer}
-circle-btn:hover{transform:translateY(-2px)}
+
+/* Topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.title{font-weight:700;color:var(--text);letter-spacing:0.2px}
+.top-right{display:flex;gap:10px;align-items:center}
+
+/* Circular action buttons */
+.circle-btn{
+  width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(180deg,#fff, #f6fbff);
+  box-shadow:0 6px 18px rgba(59,130,246,0.06);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-weight:600;color:var(--primary-600);
+  transition:transform 150ms, box-shadow 150ms;
+}
+.circle-btn:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(59,130,246,0.12)}
+.circle-btn:active{transform:translateY(0);opacity:0.95}
+
+/* Main layout */
 main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
-.wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
 .wheel-container{position:relative;display:flex;flex-direction:column;align-items:center;}
-.wheel{width:var(--wheel-size);height:var(--wheel-size);border-radius:50%;position:relative;overflow:visible;
-  box-shadow:0 8px 24px rgba(0,0,0,0.08); background:conic-gradient(#ddd 0deg 360deg);
-  border:6px solid var(--wheel-outline); transform-origin:center center;}
-.wheel-center{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer;user-select:none;box-shadow:0 4px 12px rgba(0,0,0,0.06)}
+
+/* Wheel */
+.wheel{
+  width:var(--wheel-size);height:var(--wheel-size);border-radius:50%;position:relative;overflow:visible;
+  box-shadow:var(--shadow-lg); background:conic-gradient(#e6eefc 0deg 360deg);
+  border:6px solid var(--wheel-outline); transform-origin:center center; will-change:transform;
+}
+
+/* center button */
+.wheel-center{
+  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  width:120px;height:120px;border-radius:50%;background:linear-gradient(180deg,#fff,#f7fbff);
+  display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary-600);cursor:pointer;
+  box-shadow:0 10px 30px rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.06);transition:transform 140ms;
+}
 .wheel-center:active{transform:translate(-50%,-50%) scale(.98)}
-@keyframes continuousSpin { to { transform: rotate(360deg); } }
-.wheel.spinning { animation: continuousSpin linear infinite; animation-duration: var(--spin-speed); }
-.arrow{width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:28px solid var(--arrow-color);margin-top:8px;transform:translateY(14px)}
-.arrow{position:relative;top:0}
-.controls{display:flex;gap:10px;align-items:center}
-.controls .primary{padding:10px 20px;border-radius:6px;border:0;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.12)}
-.controls .secondary{padding:10px 14px;border-radius:6px;border:0;background:#eee;color:var(--text);cursor:pointer}
-.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);z-index:40}
+
+/* Arrow moved close to wheel bottom edge using absolute positioning */
+.arrow{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  /* position relative to wheel center + half wheel - small offset to hug border */
+  top: calc(50% + var(--wheel-size) / 2 - 8px); /* 8px upward overlap so arrow tip sits near border */
+  width:0;height:0;
+  border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:30px solid var(--arrow-color);
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,0.12));
+  z-index:30;
+}
+
+/* Controls */
+.controls{display:flex;gap:12px;align-items:center}
+.primary{
+  padding:10px 20px;border-radius:10px;border:0;background:linear-gradient(180deg,var(--primary),var(--primary-600));
+  color:#fff;cursor:pointer;box-shadow:0 10px 30px rgba(59,130,246,0.12);transition:transform 120ms,box-shadow 120ms;
+}
+.primary:hover{transform:translateY(-3px)}
+.secondary{
+  padding:10px 14px;border-radius:10px;border:1px solid rgba(15,23,36,0.06);background:#fff;color:var(--text);cursor:pointer;
+  transition:transform 120ms;
+}
+.secondary:hover{transform:translateY(-2px)}
+
+/* Modal base & animation */
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(9,30,66,0.32);z-index:60}
 .modal[aria-hidden="false"]{display:flex}
-.modal-content{background:var(--card);color:var(--text);padding:18px;border-radius:10px;min-width:320px;max-width:520px;box-shadow:0 14px 40px rgba(0,0,0,0.2)}
-.modal-content h3{margin:0 0 12px 0}
-.mode-list{display:flex;flex-direction:column;gap:8px}
-.mode-item{padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:transparent;cursor:pointer}
-.mode-item:hover{background:rgba(0,0,0,0.03)}
-.modal-actions{display:flex;justify-content:flex-end;margin-top:12px;gap:8px}
-.close-modal{background:#eee;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
-.back-small{position:absolute;left:10px;top:8px;background:transparent;border:0;color:var(--muted);cursor:pointer}
-.download-link{display:inline-block;padding:10px 14px;background:var(--accent);color:#fff;border-radius:8px;text-decoration:none}
-.items-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;padding:4px}
-.item-row{display:flex;gap:8px;align-items:center;padding:6px;border-radius:6px;background:rgba(0,0,0,0.02)}
-.item-row input{flex:1;border:0;background:transparent;color:var(--text)}
-.item-row .remove{background:transparent;border:0;color:var(--muted);cursor:pointer}
-.add-item{display:flex;gap:8px;margin-top:8px}
-.add-item input{flex:1;padding:8px;border-radius:6px;border:1px solid rgba(0,0,0,0.08)}
-.add-item button{padding:8px 10px;border:0;border-radius:6px;background:var(--accent);color:#fff}
-.pw-actions{display:flex;gap:8px;margin-top:8px}
-.hint{font-size:12px;color:var(--muted);margin-top:6px}
-.result-popup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.25);z-index:50}
+.modal-content{
+  background:var(--card);color:var(--text);padding:18px;border-radius:var(--radius);min-width:320px;max-width:620px;
+  box-shadow:0 30px 80px rgba(2,6,23,0.12);
+  transform: translateY(12px) scale(.98);
+  opacity:0;
+  transition: transform 280ms cubic-bezier(.2,.9,.25,1), opacity 220ms ease;
+}
+.modal[aria-hidden="false"] .modal-content{transform: translateY(0) scale(1);opacity:1}
+
+/* Modal header style */
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.modal-title{font-weight:700}
+.modal-body{max-height:60vh;overflow:auto;padding-top:6px}
+
+/* Mode list & preset list */
+.mode-list{display:flex;flex-direction:column;gap:10px}
+.mode-item{
+  display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;border:1px solid rgba(15,23,36,0.04);
+  background:linear-gradient(180deg,#fff,#fbfdff);cursor:pointer;transition:transform 120ms,box-shadow 120ms;
+}
+.mode-item:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(59,130,246,0.06)}
+
+/* Settings navigation tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.nav-btn{padding:8px 12px;border-radius:10px;border:1px solid rgba(15,23,36,0.06);background:#fff;cursor:pointer}
+.nav-btn.active{background:linear-gradient(180deg,var(--primary),var(--primary-600));color:#fff;box-shadow:0 10px 30px rgba(59,130,246,0.08)}
+
+/* Items list */
+.items-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:6px}
+.item-row{display:flex;gap:8px;align-items:center;padding:8px;border-radius:10px;background:linear-gradient(180deg,#fbfdff,#fff)}
+.item-row input{flex:1;border:0;background:transparent;color:var(--text);padding:6px;border-radius:6px}
+.item-row .remove{background:transparent;border:0;color:var(--muted);cursor:pointer;padding:6px 8px;border-radius:8px}
+
+/* IO area */
+.io-area textarea{width:100%;height:120px;border-radius:8px;border:1px solid rgba(15,23,36,0.06);padding:8px}
+
+/* result popup */
+.result-popup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(9,30,66,0.18);z-index:70}
 .result-popup[aria-hidden="false"]{display:flex}
-.result-card{background:var(--card);padding:20px;border-radius:12px;min-width:260px;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,0.2)}
+.result-card{background:var(--card);padding:20px;border-radius:12px;min-width:260px;text-align:center;box-shadow:0 12px 36px rgba(2,6,23,0.08)}
 .result-card h2{margin:6px 0 14px 0}
-.confetti-piece{position:fixed;width:10px;height:14px;border-radius:2px;z-index:60;pointer-events:none;opacity:0;}
-.sector-label{position:absolute; left:50%; top:50%; transform-origin:0 0; pointer-events:none; font-size:var(--label-font-size); font-weight:600; color:var(--card); text-shadow:0 1px 1px rgba(0,0,0,0.12); writing-mode:vertical-rl; text-orientation:upright; white-space:nowrap; line-height:1; max-height:160px; overflow:hidden;}
-@media (max-width:640px){ :root{--wheel-size:340px; --label-font-size:11px} }
-@media (max-width:420px){ :root{--wheel-size:300px; --label-font-size:10px} }
+.confetti-piece{position:fixed;width:10px;height:14px;border-radius:2px;z-index:80;pointer-events:none;opacity:0}
+
+/* labels vertical */
+.sector-label{position:absolute; left:50%; top:50%; transform-origin:0 0; pointer-events:none; font-size:var(--label-font-size); font-weight:700; color:var(--card); text-shadow:0 1px 1px rgba(0,0,0,0.12); writing-mode:vertical-rl; text-orientation:upright; white-space:nowrap; line-height:1; max-height:160px; overflow:hidden}
+
+/* responsive */
+@media (max-width:720px){
+  :root{--wheel-size:320px}
+  .modal-content{max-width:92vw}
+  .wheel-center{width:96px;height:96px}
+}
 </style>
 </head>
 <body>
 <header class="topbar">
-  <button class="back-btn" title="返回" onclick="history.back()">← 返回</button>
-  <div class="title">转盘抽奖</div>
+  <div class="title">转盘抽奖（浅蓝主题）</div>
   <div class="top-right">
-    <button class="circle-btn" id="modeBtn" title="选择模式">模式</button>
-    <button class="circle-btn" id="downloadBtn" title="下载">下载</button>
-    <button class="circle-btn" id="settingsBtn" title="设置">设置</button>
+    <button class="circle-btn" id="modeBtn" title="模式">模</button>
+    <button class="circle-btn" id="downloadBtn" title="下载">下</button>
+    <button class="circle-btn" id="settingsBtn" title="设置">设</button>
   </div>
 </header>
 
 <main>
   <div class="wheel-wrap">
-    <div id="wheelContainer" class="wheel-container">
+    <div class="wheel-container">
       <div id="wheel" class="wheel" tabindex="0" title="点击中间开始/暂停">
         <div class="wheel-center" id="wheelCenter">开始</div>
       </div>
-      <div class="arrow" aria-hidden="true"></div>
+      <div class="arrow" id="arrow" aria-hidden="true"></div>
     </div>
 
     <div class="controls">
@@ -98,82 +171,119 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
   </div>
 </main>
 
-<!-- 模态：模式 -->
+<!-- Mode modal -->
 <div class="modal" id="modeModal" aria-hidden="true">
-  <div class="modal-content">
-    <h3>选择模式</h3>
-    <div class="mode-list">
-      <button class="mode-item" data-mode="people">抽人</button>
-      <button class="mode-item" data-mode="punish">抽惩罚</button>
-      <button class="mode-item" data-mode="honor">抽荣誉</button>
-      <button class="mode-item" data-mode="reward">抽奖励</button>
+  <div class="modal-content" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">选择模式</div>
+      <button class="close-modal" id="closeMode">✕</button>
     </div>
-    <div class="modal-actions"><button class="close-modal">关闭</button></div>
-  </div>
-</div>
-
-<!-- 模态：下载 -->
-<div class="modal" id="downloadModal" aria-hidden="true">
-  <div class="modal-content">
-    <button class="back-small" onclick="history.back()">← 返回</button>
-    <h3>下载</h3>
-    <div class="download-body">
-      <div class="version">版本号：<strong id="appVersion">v1.0.0</strong></div>
-      <p>点击下面的下载链接跳转：</p>
-      <a id="downloadLink" class="download-link" href="https://1853858223.share.123pan.cn/123pan/H1RPvd-vQlhd" target="_blank" rel="noopener">前往网盘下载</a>
-    </div>
-    <div class="modal-actions"><button class="close-modal">关闭</button></div>
-  </div>
-</div>
-
-<!-- 模态：设置 -->
-<div class="modal" id="settingsModal" aria-hidden="true">
-  <div class="modal-content">
-    <h3>设置与自定义</h3>
-    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-      <button class="nav-btn" data-target="items">抽项</button>
-      <button class="nav-btn" data-target="password">密码</button>
-      <button class="nav-btn" data-target="presets">预设</button>
-    </div>
-
-    <div class="settings-page" id="page-items" style="display:block">
-      <h4>抽项列表</h4>
-      <div id="itemsList" class="items-list"></div>
-      <div class="add-item">
-        <input id="newItemInput" placeholder="输入新的抽项并回车" />
-        <button id="addItemBtn">添加</button>
-      </div>
-      <p class="hint">支持很多项（80+），标签为竖排朝向中心。</p>
-    </div>
-
-    <div class="settings-page" id="page-password" style="display:none">
-      <h4>密码保护（防止他人修改）</h4>
-      <label>设置密码: <input type="password" id="setPassword" placeholder="留空表示无密码" /></label><br/>
-      <label>输入密码以解锁: <input type="password" id="unlockPassword" placeholder="输入密码后点击解锁" /></label>
-      <div class="pw-actions">
-        <button id="savePasswordBtn" class="primary">保存密码</button>
-        <button id="unlockBtn" class="secondary">解锁编辑</button>
-        <button id="clearPwBtn" class="destructive">清除密码</button>
-      </div>
-      <p class="hint">密码仅保存在本地浏览器（localStorage）。</p>
-    </div>
-
-    <div class="settings-page" id="page-presets" style="display:none">
-      <h4>预设模板</h4>
+    <div class="modal-body">
       <div class="mode-list">
-        <button class="mode-item" data-mode="people">抽人</button>
-        <button class="mode-item" data-mode="punish">抽惩罚</button>
-        <button class="mode-item" data-mode="honor">抽荣誉</button>
-        <button class="mode-item" data-mode="reward">抽奖励</button>
+        <div class="mode-item" data-mode="people">抽人 <small style="color:var(--muted)">— 预设</small></div>
+        <div class="mode-item" data-mode="punish">抽惩罚</div>
+        <div class="mode-item" data-mode="honor">抽荣誉</div>
+        <div class="mode-item" data-mode="reward">抽奖励</div>
+        <div class="mode-item" data-mode="numbers">抽数字（自定义范围）</div>
       </div>
-      <p class="hint">选择后会替换当前抽项列表。</p>
     </div>
-
-    <div class="modal-actions"><button class="close-modal">关闭</button></div>
   </div>
 </div>
 
-<!-- 中奖提示 -->
+<!-- Download modal -->
+<div class="modal" id="downloadModal" aria-hidden="true">
+  <div class="modal-content" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">下载</div>
+      <button class="close-modal" id="closeDownload">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:6px 0 12px 0">版本号：<strong id="appVersion">v1.0.0</strong></p>
+      <p>点击下面按钮跳转到网盘下载：</p>
+      <a id="downloadLink" class="primary" href="https://1853858223.share.123pan.cn/123pan/H1RPvd-vQlhd" target="_blank" rel="noopener">前往网盘下载</a>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal" id="settingsModal" aria-hidden="true">
+  <div class="modal-content" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">设置与自定义</div>
+      <button class="close-modal" id="closeSettings">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="tabs">
+        <button class="nav-btn active" data-target="items">抽项</button>
+        <button class="nav-btn" data-target="password">密码</button>
+        <button class="nav-btn" data-target="io">导入/导出</button>
+        <button class="nav-btn" data-target="presets">预设</button>
+      </div>
+
+      <div id="page-items" class="settings-page" style="display:block">
+        <h4 style="margin:6px 0">抽项列表</h4>
+        <div id="itemsList" class="items-list"></div>
+        <div class="add-item" style="display:flex;gap:8px;margin-top:10px">
+          <input id="newItemInput" placeholder="输入新的抽项并回车" />
+          <button id="addItemBtn" class="primary">添加</button>
+        </div>
+      </div>
+
+      <div id="page-password" class="settings-page" style="display:none">
+        <h4 style="margin:6px 0">密码保护（本地）</h4>
+        <label style="display:block;margin:6px 0">设置密码: <input type="password" id="setPassword" placeholder="留空表示无密码" /></label>
+        <label style="display:block;margin:6px 0">输入密码以解锁: <input type="password" id="unlockPassword" placeholder="输入密码后点击解锁" /></label>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="savePasswordBtn" class="primary">保存密码</button>
+          <button id="unlockBtn" class="secondary">解锁编辑</button>
+          <button id="clearPwBtn" class="secondary" style="background:#fff;border-color:#ffdcdc;color:#ff4d4d">清除密码</button>
+        </div>
+      </div>
+
+      <div id="page-io" class="settings-page" style="display:none">
+        <h4 style="margin:6px 0">导出 / 导入</h4>
+        <div style="display:flex;gap:8px;margin-bottom:8px">
+          <input id="schemeName" placeholder="方案名称（导出用）" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)" />
+          <button id="exportBtn" class="primary">导出为文本</button>
+        </div>
+        <textarea id="importArea" class="io-area" placeholder="在此粘贴导出的文本或直接粘贴 JSON"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="importBtn" class="primary">快速导入</button>
+          <input type="file" id="importFile" accept=".txt,.json" />
+        </div>
+      </div>
+
+      <div id="page-presets" class="settings-page" style="display:none">
+        <h4 style="margin:6px 0">预设模板</h4>
+        <div class="mode-list" style="margin-bottom:10px">
+          <div class="mode-item" data-mode="people">抽人</div>
+          <div class="mode-item" data-mode="punish">抽惩罚</div>
+          <div class="mode-item" data-mode="honor">抽荣誉</div>
+          <div class="mode-item" data-mode="reward">抽奖励</div>
+        </div>
+        <h5 style="margin:6px 0">生成数字范围</h5>
+        <div style="display:flex;gap:8px">
+          <input id="numStart" placeholder="开始" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)" />
+          <input id="numEnd" placeholder="结束" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)" />
+          <button id="genNumbers" class="primary">生成并加载</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Load modal (initial) -->
+<div class="modal load-modal" id="loadModal" aria-hidden="true">
+  <div class="modal-content">
+    <div class="center-text" style="font-size:36px;font-weight:800;color:var(--primary)">666</div>
+    <div style="display:flex;gap:12px">
+      <button id="closeLoad" class="primary">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Result -->
 <div id="resultPopup" class="result-popup" aria-hidden="true">
   <div class="result-card">
     <h2 id="resultText"></h2>
@@ -185,8 +295,10 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
 (() => {
   "use strict";
 
+  // Constants & defaults
   const DOWNLOAD_URL = "https://1853858223.share.123pan.cn/123pan/H1RPvd-vQlhd";
   const APP_VERSION = "v1.0.0";
+  const DEFAULT_VELOCITY = Number(getComputedStyle(document.documentElement).getPropertyValue('--fast-velocity')) || 1800;
   const defaultModes = {
     people: ["张三","李四","王五","赵六","小七","小明"],
     punish: ["俯卧撑10个","写检讨","请客吃饭","背一首诗","发红包"],
@@ -194,14 +306,11 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
     reward: ["电影票","下午茶","小礼物","代金券"]
   };
 
+  // Helpers
   const qs = s => document.querySelector(s);
   const qsa = s => Array.from(document.querySelectorAll(s));
 
-  let items = [];
-  let isContinuous = false;
-  let isFinalAnimating = false;
-  let finalTimeout = null;
-
+  // DOM refs
   const wheel = qs("#wheel");
   const wheelCenter = qs("#wheelCenter");
   const spinBtn = qs("#spinBtn");
@@ -212,10 +321,39 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
   const downloadModal = qs("#downloadModal");
   const settingsBtn = qs("#settingsBtn");
   const settingsModal = qs("#settingsModal");
+  const loadModal = qs("#loadModal");
+  const closeLoad = qs("#closeLoad");
   const resultPopup = qs("#resultPopup");
   const resultText = qs("#resultText");
   const closeResult = qs("#closeResult");
+  const downloadLink = qs("#downloadLink");
+  qs("#appVersion").textContent = APP_VERSION;
+  downloadLink.href = DOWNLOAD_URL;
 
+  // Settings DOM
+  const itemsListEl = qs("#itemsList");
+  const newItemInput = qs("#newItemInput");
+  const addItemBtn = qs("#addItemBtn");
+  const navBtns = qsa(".nav-btn");
+  const exportBtn = qs("#exportBtn");
+  const importBtn = qs("#importBtn");
+  const importArea = qs("#importArea");
+  const importFile = qs("#importFile");
+  const schemeNameInput = qs("#schemeName");
+  const genNumbersBtn = qs("#genNumbers");
+  const numStartInput = qs("#numStart");
+  const numEndInput = qs("#numEnd");
+
+  // State
+  let items = [];
+  let angle = 0;
+  let animationId = null;
+  let lastTs = null;
+  let angularVelocity = 0;
+  let isSpinning = false;
+  let isDecelerating = false;
+
+  // Storage
   function saveItems(){ localStorage.setItem("wheel_items", JSON.stringify(items)); }
   function loadItems(){
     const raw = localStorage.getItem("wheel_items");
@@ -223,16 +361,17 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
   }
   loadItems();
 
+  // Render wheel
   function renderWheel(){
     const n = Math.max(1, items.length || 1);
     const entries = items.length ? items : Array.from({length:n}, ()=>"—");
-    const angle = 360 / n;
+    const anglePer = 360 / n;
     const colors = [];
     for(let i=0;i<n;i++){
-      const hue = Math.round((i*360/n) + (i%2 ? 6 : -6));
+      const hue = Math.round((i*360/n) + (i%2?6:-6));
       colors.push(`hsl(${hue}deg 75% 60%)`);
     }
-    const stops = colors.map((c,i)=>`${c} ${i*angle}deg ${(i+1)*angle}deg`).join(", ");
+    const stops = colors.map((c,i)=>`${c} ${i*anglePer}deg ${(i+1)*anglePer}deg`).join(", ");
     wheel.style.background = `conic-gradient(${stops})`;
 
     qsa(".sector-label").forEach(x=>x.remove());
@@ -240,7 +379,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
     const r = wheelSize/2;
     const out = Math.max(40, r - 60);
     entries.forEach((text,i)=>{
-      const mid = i * angle + angle/2;
+      const mid = i * anglePer + anglePer/2;
       const el = document.createElement("div");
       el.className = "sector-label";
       el.textContent = text;
@@ -252,261 +391,213 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
       el.title = text;
       wheel.appendChild(el);
     });
+    wheel.style.transform = `rotate(${angle}deg)`;
   }
   renderWheel();
 
-  function getCurrentRotationDeg(el){
-    const st = window.getComputedStyle(el);
-    const tr = st.transform || st.webkitTransform || st.mozTransform;
-    if(!tr || tr === "none") return 0;
-    const values = tr.includes('matrix3d') ? tr.slice(9,-1).split(',') : tr.slice(7,-1).split(',');
-    const a = parseFloat(values[0]), b = parseFloat(values[1]);
-    const angle = Math.atan2(b, a) * (180/Math.PI);
-    return (angle % 360 + 360) % 360;
+  // Animation loop
+  function norm(a){ return ((a%360)+360)%360; }
+  function rafLoop(ts){
+    if(!lastTs) lastTs = ts;
+    const dt = (ts - lastTs)/1000; lastTs = ts;
+    angle = norm(angle + angularVelocity * dt);
+    wheel.style.transform = `rotate(${angle}deg)`;
+    animationId = requestAnimationFrame(rafLoop);
   }
 
-  function clearFinalTimeout(){
-    if(finalTimeout){ clearTimeout(finalTimeout); finalTimeout = null; }
-  }
-
+  // Start continuous spin
   function startContinuous(){
-    if(isContinuous) return;
-    if(isFinalAnimating) return; // 阻止在减速中启动
-    if(items.length === 0){ alert("当前转盘没有任何抽项，请先在设置中添加或在预设中加载。"); return; }
-
-    // 清理可能残留的 transition/timeout
-    clearFinalTimeout();
-    wheel.style.transition = 'none';
-    // 获取当前角度并显式设置 transform，保证动画从当前角度无缝开始
-    const cur = getCurrentRotationDeg(wheel);
-    wheel.style.transform = `rotate(${cur}deg)`;
-    // 确保没有 inline animation: none 遗留
-    wheel.style.animation = '';
-    // 强制重绘
-    void wheel.offsetWidth;
-
-    // 启动 CSS 线性无限动画（非常快，视觉模糊）
-    const spinSpeed = getComputedStyle(document.documentElement).getPropertyValue('--spin-speed') || '0.35s';
-    wheel.style.animationDuration = spinSpeed;
-    wheel.classList.add('spinning');
-
-    isContinuous = true;
+    if(isSpinning || isDecelerating) return;
+    if(items.length === 0){ alert("当前转盘没有任何抽项，请先在设置中添加或加载预设。"); return; }
+    if(animationId){ cancelAnimationFrame(animationId); animationId = null; }
+    lastTs = null;
+    angularVelocity = DEFAULT_VELOCITY;
+    isSpinning = true;
+    animationId = requestAnimationFrame(rafLoop);
     spinBtn.style.display = "none";
     pauseBtn.style.display = "inline-block";
     wheelCenter.textContent = "暂停";
   }
 
-  function stopContinuousAndSelect(){
-    if(!isContinuous || isFinalAnimating) return;
-    isFinalAnimating = true;
-    // 读取当前角度
-    const currentAngle = getCurrentRotationDeg(wheel);
-
-    // 停止 CSS animation：先移除 class，再设置 animation none，最后显式固定 transform
-    wheel.classList.remove('spinning');
-    // 立即禁止动画的进一步应用
-    wheel.style.animation = 'none';
-    // 强制重绘后设置 transform 为捕获角度，避免突变
-    void wheel.offsetWidth;
-    wheel.style.transform = `rotate(${currentAngle}deg)`;
-
-    // 更新 UI 状态
-    isContinuous = false;
-    spinBtn.style.display = "inline-block";
-    pauseBtn.style.display = "none";
-    wheelCenter.textContent = "开始";
-
-    if(items.length === 0){
-      isFinalAnimating = false;
-      return;
-    }
-
-    // 计算目标并平滑减速到目标，保持最终位置
+  // Stop and decelerate
+  function stopAndDecelerate(){
+    if(!isSpinning || isDecelerating) return;
+    isDecelerating = true;
+    if(animationId){ cancelAnimationFrame(animationId); animationId = null; }
+    lastTs = null;
     const n = items.length;
-    const sector = 360 / n;
+    if(n === 0){ isSpinning = false; isDecelerating = false; return; }
     const chosenIndex = Math.floor(Math.random() * n);
+    const sector = 360 / n;
     const mid = chosenIndex * sector + sector/2;
-    const targetAngle = 180 - mid;
-    let delta = ((targetAngle - currentAngle) % 360 + 360) % 360;
-    const extraSpins = 1 + Math.floor(Math.random()*3);
-    const finalRotation = currentAngle + extraSpins * 360 + delta;
-    const duration = Math.min(5, 2.2 + extraSpins * 0.9);
+    const targetAngle = norm(180 - mid);
+    const currentAngle = angle;
+    const delta = norm(targetAngle - currentAngle);
+    const extras = 1 + Math.floor(Math.random()*3);
+    const finalAngle = currentAngle + extras*360 + delta;
+    const duration = Math.min(5, 2.0 + extras*0.8);
+    const startAngle = currentAngle;
+    const startTime = performance.now();
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 
-    // 执行平滑减速（transition）
-    wheel.style.transition = `transform ${duration}s cubic-bezier(.15,.85,.25,1)`;
-    // 执行一次 repaint 后设置目标 transform
-    requestAnimationFrame(()=>{
-      wheel.style.transform = `rotate(${finalRotation}deg)`;
-    });
-
-    // 在动画结束后清理状态并显示结果
-    clearFinalTimeout();
-    finalTimeout = setTimeout(() => {
-      const endAngle = finalRotation % 360;
-      wheel.style.transition = '';
-      wheel.style.transform = `rotate(${endAngle}deg)`;
-      // 清除 inline animation 设置，确保重新开始时干净
-      wheel.style.animation = '';
-      isFinalAnimating = false;
-      finalTimeout = null;
-      showResult(items[chosenIndex]);
-    }, duration*1000 + 80);
+    function decel(now){
+      const elapsed = (now - startTime)/1000;
+      const t = Math.min(1, elapsed/duration);
+      const eased = easeOutCubic(t);
+      angle = norm(startAngle + (finalAngle - startAngle) * eased);
+      wheel.style.transform = `rotate(${angle}deg)`;
+      if(t < 1) animationId = requestAnimationFrame(decel);
+      else {
+        if(animationId){ cancelAnimationFrame(animationId); animationId = null; }
+        isSpinning = false;
+        isDecelerating = false;
+        spinBtn.style.display = "inline-block";
+        pauseBtn.style.display = "none";
+        wheelCenter.textContent = "开始";
+        showResult(items[chosenIndex]);
+      }
+    }
+    animationId = requestAnimationFrame(decel);
   }
 
+  // Bind start/stop
   spinBtn.addEventListener("click", startContinuous);
-  pauseBtn.addEventListener("click", stopContinuousAndSelect);
-  wheelCenter.addEventListener("click", ()=> isContinuous ? stopContinuousAndSelect() : startContinuous());
+  pauseBtn.addEventListener("click", stopAndDecelerate);
+  wheelCenter.addEventListener("click", ()=> {
+    if(isDecelerating) return;
+    if(isSpinning) stopAndDecelerate(); else startContinuous();
+  });
 
+  // Modal helpers
   function openModal(m){ m.setAttribute("aria-hidden","false"); }
   function closeModal(m){ m.setAttribute("aria-hidden","true"); }
+
   modeBtn.addEventListener("click", ()=> openModal(modeModal));
   downloadBtn.addEventListener("click", ()=> openModal(downloadModal));
   settingsBtn.addEventListener("click", ()=> { openModal(settingsModal); populateSettings(); });
 
-  qsa(".close-modal").forEach(b => b.addEventListener("click", ()=>{
-    closeModal(modeModal); closeModal(downloadModal); closeModal(settingsModal);
+  qsa(".close-modal").forEach(b=>b.addEventListener("click", e=> {
+    const modal = e.currentTarget.closest(".modal");
+    if(modal) closeModal(modal);
   }));
-  qsa(".modal").forEach(m => m.addEventListener("click", e => { if(e.target === m) closeModal(m); }));
+  qsa(".modal").forEach(m=> m.addEventListener("click", e=> { if(e.target === m) closeModal(m); }));
 
-  qsa(".mode-item").forEach(btn=>{
-    btn.addEventListener("click", e=>{
+  // initial load modal show (animated)
+  document.addEventListener("DOMContentLoaded", ()=>{
+    setTimeout(()=> openModal(loadModal), 120);
+  });
+  closeLoad.addEventListener("click", ()=> closeModal(loadModal));
+
+  // Preset actions
+  qsa(".mode-item").forEach(mi=>{
+    mi.addEventListener("click", e=>{
       const mode = e.currentTarget.dataset.mode;
-      if(defaultModes[mode]){
-        items = defaultModes[mode].slice();
-        saveItems();
-        renderWheel();
-        closeModal(modeModal);
-        closeModal(settingsModal);
+      if(mode === 'numbers'){
+        const start = prompt("请输入起始数字（整数）", "1"); if(start === null) return;
+        const end = prompt("请输入结束数字（整数）", "100"); if(end === null) return;
+        const s = parseInt(start,10), eN = parseInt(end,10);
+        if(isNaN(s) || isNaN(eN) || s > eN){ alert("范围无效"); return; }
+        const arr=[]; for(let i=s;i<=eN;i++) arr.push(String(i));
+        items = arr; saveItems(); renderWheel(); closeModal(modeModal);
+      } else if(defaultModes[mode]){
+        items = defaultModes[mode].slice(); saveItems(); renderWheel(); closeModal(modeModal); closeModal(settingsModal);
       }
     });
   });
 
-  qs("#downloadLink").href = DOWNLOAD_URL;
-  qs("#appVersion").textContent = APP_VERSION;
-
-  qsa(".nav-btn").forEach(btn=>{
+  // Tabs in settings
+  navBtns.forEach(btn=>{
     btn.addEventListener("click", e=>{
-      const target = e.currentTarget.dataset.target;
-      qsa(".settings-page").forEach(p => p.style.display = 'none');
+      navBtns.forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      qsa(".settings-page").forEach(p=>p.style.display = 'none');
+      const target = btn.dataset.target;
       const el = qs(`#page-${target}`);
       if(el) el.style.display = 'block';
     });
   });
 
-  const itemsList = qs("#itemsList");
-  const newItemInput = qs("#newItemInput");
-  const addItemBtn = qs("#addItemBtn");
-  const setPasswordInput = qs("#setPassword");
-  const unlockPasswordInput = qs("#unlockPassword");
-  const savePasswordBtn = qs("#savePasswordBtn");
-  const unlockBtn = qs("#unlockBtn");
-  const clearPwBtn = qs("#clearPwBtn");
-
+  // Settings list populate
   function populateSettings(){
-    itemsList.innerHTML = "";
-    items.forEach((it, idx) => {
-      const row = document.createElement("div");
-      row.className = "item-row";
-      const input = document.createElement("input");
-      input.value = it;
-      input.addEventListener("change", e=>{
-        items[idx] = e.target.value;
-        saveItems();
-        renderWheel();
-      });
-      const rem = document.createElement("button");
-      rem.className = "remove";
-      rem.textContent = "删除";
-      rem.addEventListener("click", ()=>{
-        items.splice(idx,1);
-        saveItems();
-        populateSettings();
-        renderWheel();
-      });
-      row.appendChild(input);
-      row.appendChild(rem);
-      itemsList.appendChild(row);
+    if(!itemsListEl) return;
+    itemsListEl.innerHTML = "";
+    items.forEach((it, idx)=>{
+      const row = document.createElement("div"); row.className = "item-row";
+      const input = document.createElement("input"); input.value = it;
+      input.addEventListener("change", e=>{ items[idx] = e.target.value; saveItems(); renderWheel(); });
+      const rem = document.createElement("button"); rem.className = "remove"; rem.textContent = "删除";
+      rem.addEventListener("click", ()=>{ items.splice(idx,1); saveItems(); populateSettings(); renderWheel(); });
+      row.appendChild(input); row.appendChild(rem); itemsListEl.appendChild(row);
     });
-    setPasswordInput && (setPasswordInput.value = "");
-    unlockPasswordInput && (unlockPasswordInput.value = "");
   }
-
-  addItemBtn.addEventListener("click", ()=>{
-    const v = newItemInput.value.trim();
-    if(!v) return;
-    items.push(v);
-    newItemInput.value = "";
-    saveItems();
-    populateSettings();
-    renderWheel();
+  if(addItemBtn) addItemBtn.addEventListener("click", ()=>{
+    const v = newItemInput.value.trim(); if(!v) return;
+    items.push(v); newItemInput.value = ""; saveItems(); populateSettings(); renderWheel();
   });
-  newItemInput.addEventListener("keydown", e => { if(e.key === "Enter") addItemBtn.click(); });
+  if(newItemInput) newItemInput.addEventListener("keydown", e=>{ if(e.key === "Enter") addItemBtn.click(); });
 
-  savePasswordBtn && savePasswordBtn.addEventListener && savePasswordBtn.addEventListener("click", ()=>{
-    const v = setPasswordInput.value;
-    if(!v){ alert("请输入非空密码以设置，或使用清除密码来移除密码保护。"); return; }
-    localStorage.setItem("wheel_password", v);
-    alert("密码已保存（仅保存在本地浏览器）。");
+  // Generate numbers in presets tab
+  if(genNumbersBtn) genNumbersBtn.addEventListener("click", ()=>{
+    const s = parseInt(numStartInput.value,10); const eN = parseInt(numEndInput.value,10);
+    if(isNaN(s) || isNaN(eN) || s > eN){ alert("请输入有效范围"); return; }
+    const arr=[]; for(let i=s;i<=eN;i++) arr.push(String(i));
+    items = arr; saveItems(); renderWheel(); alert(`已生成 ${arr.length} 个数字并加载到转盘`);
   });
 
-  unlockBtn && unlockBtn.addEventListener && unlockBtn.addEventListener("click", ()=>{
-    const v = unlockPasswordInput.value;
-    const stored = localStorage.getItem("wheel_password") || "";
-    if(!stored){ alert("当前未设置密码，已处于解锁状态。"); return; }
-    if(v === stored){ alert("解锁成功，你现在可以编辑。"); populateSettings(); } else { alert("密码错误。"); }
-  });
+  // Export / Import
+  function exportScheme(){
+    const payload = { name: schemeNameInput.value || `wheel-scheme-${new Date().toISOString()}`, createdAt: new Date().toISOString(), items: items.slice() };
+    const text = JSON.stringify(payload, null, 2);
+    const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `${payload.name}.txt`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }
+  if(exportBtn) exportBtn.addEventListener("click", exportScheme);
 
-  clearPwBtn && clearPwBtn.addEventListener && clearPwBtn.addEventListener("click", ()=>{
-    if(!confirm("确认清除密码保护？清除后任何人都能编辑。")) return;
-    localStorage.removeItem("wheel_password");
-    populateSettings();
-    alert("密码已清除。");
-  });
+  function importFromText(text){
+    try{
+      const obj = JSON.parse(text);
+      if(obj && Array.isArray(obj.items)){ items = obj.items.map(x=>String(x)); saveItems(); renderWheel(); populateSettings(); alert("导入成功，已替换当前抽项。"); return; }
+      const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      if(lines.length){ items = lines; saveItems(); renderWheel(); populateSettings(); alert("导入成功（按行导入）。"); return; }
+      alert("无法识别导入内容。");
+    }catch(e){ alert("导入失败：不是有效 JSON，请尝试逐行粘贴。"); }
+  }
+  if(importBtn) importBtn.addEventListener("click", ()=>{ const txt = importArea.value.trim(); if(!txt){ alert("请粘贴要导入的文本或 JSON"); return; } importFromText(txt); });
+  if(importFile) importFile.addEventListener("change", e=>{ const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=> importFromText(String(reader.result)); reader.readAsText(f); });
 
-  closeResult.addEventListener("click", ()=> resultPopup.setAttribute("aria-hidden","true"));
+  // Result popup
+  if(closeResult) closeResult.addEventListener("click", ()=> resultPopup.setAttribute("aria-hidden","true"));
   function showResult(text){
     resultText.textContent = text;
     resultPopup.setAttribute("aria-hidden","false");
     launchConfetti();
   }
   function launchConfetti(){
-    const colors = ["#ff7b7b","#ffd166","#6ee7b7","#7cc7ff","#c78bff"];
+    const colors = ["#7dd3fc","#93c5fd","#fbcfe8","#fde68a","#c7f9d8"];
     const count = 30;
     for(let i=0;i<count;i++){
-      const el = document.createElement("div");
-      el.className = "confetti-piece";
-      document.body.appendChild(el);
-      const left = window.innerWidth/2 + (Math.random()-0.5)*300;
-      el.style.left = `${left}px`;
-      el.style.top = `${window.innerHeight/2 - 60}px`;
-      el.style.background = colors[Math.floor(Math.random()*colors.length)];
-      el.style.transform = `rotate(${Math.random()*360}deg)`;
-      el.style.opacity = 1;
+      const el = document.createElement("div"); el.className = "confetti-piece"; document.body.appendChild(el);
+      const left = window.innerWidth/2 + (Math.random()-0.5)*300; el.style.left = `${left}px`;
+      el.style.top = `${window.innerHeight/2 - 60}px`; el.style.background = colors[Math.floor(Math.random()*colors.length)];
+      el.style.transform = `rotate(${Math.random()*360}deg)`; el.style.opacity = 1;
       const dur = 1000 + Math.random()*900;
-      el.animate([
-        { transform: `translateY(0px) rotate(${Math.random()*360}deg)`, opacity:1 },
-        { transform: `translateY(${200 + Math.random()*200}px) rotate(${Math.random()*720}deg)`, opacity:0 }
-      ],{duration: dur, easing: "cubic-bezier(.2,.7,.3,1)"});
-      setTimeout(()=> el.remove(), dur+100);
+      el.animate([{ transform: `translateY(0px)`, opacity:1 },{ transform: `translateY(${200 + Math.random()*200}px)`, opacity:0 }], {duration: dur, easing: "cubic-bezier(.2,.7,.3,1)"});
+      setTimeout(()=> el.remove(), dur+120);
     }
   }
 
-  // 在渲染标签（resize）时保留当前 rotation
-  let preservedAngle = 0;
-  function reRenderPreserveRotation(){
-    preservedAngle = getCurrentRotationDeg(wheel);
+  // window resize: re-render labels, preserving angle
+  window.addEventListener("resize", ()=> {
     renderWheel();
-    wheel.style.transform = `rotate(${preservedAngle}deg)`;
-  }
-  window.addEventListener("resize", () => reRenderPreserveRotation());
+  });
 
-  (function init(){
-    qs("#downloadLink").href = DOWNLOAD_URL;
-    qs("#appVersion").textContent = APP_VERSION;
-    const spinSpeed = getComputedStyle(document.documentElement).getPropertyValue('--spin-speed') || '0.35s';
-    wheel.style.animationDuration = spinSpeed;
-    renderWheel();
-  })();
+  // init UI
+  function initUI(){ populateSettings(); renderWheel(); }
+  initUI();
+
+  // expose for debugging
+  window.__wheel = { startContinuous, stopAndDecelerate: stopAndDecelerate || stopAndDecelerate, getItems: ()=>items };
 
 })();
 </script>
