@@ -3,603 +3,418 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>转盘抽奖（UI 优化版）</title>
+<title>仿 Windows 商店（图标与顶部共色）</title>
 <style>
-:root{
-  --bg: #f4f8ff;
-  --card: #ffffff;
-  --text: #0f1724;
-  --muted: #6b7280;
-  --primary: #5fb0ff;      /* 主色：浅蓝 */
-  --primary-600: #3aa0ff;
-  --accent: var(--primary);
-  --wheel-size: 420px;
-  --wheel-outline: #2b7cff;
-  --arrow-color: #ff3b3b;
-  --label-font-size:12px;
-  --fast-velocity:1800; /* deg/s */
-  --shadow-lg: 0 18px 50px rgba(30,64,175,0.08);
-  --radius: 12px;
-}
+  :root{
+    --deep-green:#0b6623;
+    --accent:#0f7a2a;
+    --bg:#ffffff; /* 页面白色背景 */
+    --muted:#666;
+    --card-radius:8px;
+    --max-width:1600px;
+    --tile-size:140px;
+    --rect-height:90px;
+    --win-btn-bg: rgba(255,255,255,0.12);
+    --win-btn-hover: rgba(255,255,255,0.18);
+  }
+  *{box-sizing:border-box;font-family:"Segoe UI", "Microsoft YaHei", Roboto, Arial, sans-serif;}
+  body{margin:0;background:var(--bg);color:#111;}
+  .app-shell{max-width:var(--max-width);margin:18px auto;padding:0 16px;position:relative;z-index:1;}
+  header{display:flex;align-items:center;gap:12px;background:var(--deep-green);color:#fff;padding:12px 16px;border-radius:8px;}
+  .left-group{display:flex;align-items:center;gap:12px;flex:0 0 auto;}
+  /* 改动：图标容器不再为白色方框，而是与顶部共色（透明背景显示为 header 的绿色） */
+  .store-icon{width:36px;height:36px;background:transparent;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--bg);font-weight:700;overflow:hidden}
+  .store-icon img{width:100%;height:100%;object-fit:cover;display:block}
+  .home-text{font-size:18px;font-weight:600;cursor:pointer}
+  .search-box{flex:1;display:flex;align-items:center;gap:8px}
+  .search-box input{flex:1;padding:8px 10px;border-radius:4px;border:none;outline:none;background:rgba(255,255,255,0.08);color:#fff}
+  .search-box input::placeholder{color:rgba(255,255,255,0.7)}
+  .search-box button{padding:8px 12px;border-radius:4px;border:none;cursor:pointer;background:var(--win-btn-bg);color:#fff}
+  .right-group{display:flex;gap:10px;align-items:center;flex:0 0 auto;}
+  .win-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:2px;background:var(--win-btn-bg);color:#fff;border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,0.15);transition: background .12, transform .06;}
+  .win-btn:hover{background:var(--win-btn-hover);transform:translateY(-1px)}
+  .win-btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.14);color:#fff}
 
-/* Basic reset */
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;font-family:Inter, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", Helvetica, Arial;}
-body{background:var(--bg);color:var(--text);display:flex;flex-direction:column;align-items:stretch}
+  /* Splash 改动：去掉白色方块，图标直接显示在绿色背景上 */
+  #splash{position:fixed;inset:0;background:var(--deep-green);display:flex;align-items:center;justify-content:center;z-index:9999;color:#fff}
+  .splash-icon{width:160px;height:160px;border-radius:0;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center}
+  .splash-icon img{width:120px;height:120px;object-fit:cover;display:block;border-radius:10px}
 
-/* Topbar */
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
-.title{font-weight:700;color:var(--text);letter-spacing:0.2px}
-.top-right{display:flex;gap:10px;align-items:center}
+  main{margin-top:16px;display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:18px;}
+  section.store-section{min-width:360px;flex:0 0 360px;background:var(--bg);border-radius:8px;padding:12px;border:1px solid #eee;display:flex;flex-direction:column;gap:10px}
+  section.store-section h3{margin:0;color:var(--deep-green);cursor:pointer}
+  .grid-3x2{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:var(--tile-size);gap:10px}
+  .tile{background:var(--bg);border-radius:6px;border:1px solid #eee;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .tile .title{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,0.45);color:#fff;padding:4px 6px;border-radius:4px;font-size:12px}
+  .rect-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:var(--rect-height);gap:10px}
+  .rect-tile{width:100%;height:100%;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid #eee}
+  .rect-tile img{width:100%;height:100%;object-fit:cover;display:block}
+  .recommend-main{display:flex;gap:12px;align-items:flex-start}
+  .recommend-main img{width:140px;height:140px;border-radius:6px;object-fit:cover;display:block}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .fav{margin-left:auto;cursor:pointer;color:var(--muted)}
+  .small{font-size:13px;color:var(--muted)}
+  .skeleton{background:linear-gradient(90deg,#eee,#f5f5f5,#eee);background-size:200% 100%;animation:shimmer 1.2s linear infinite;border-radius:6px}
+  @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
 
-/* Circular action buttons */
-.circle-btn{
-  width:46px;height:46px;border-radius:50%;border:0;background:linear-gradient(180deg,#fff, #f6fbff);
-  box-shadow:0 6px 18px rgba(59,130,246,0.06);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-weight:600;color:var(--primary-600);
-  transition:transform 150ms, box-shadow 150ms;
-}
-.circle-btn:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(59,130,246,0.12)}
-.circle-btn:active{transform:translateY(0);opacity:0.95}
+  .overlay{position:fixed;inset:0;background:var(--bg);z-index:9998;padding:18px;overflow:auto;display:none;flex-direction:column}
+  .overlay .topbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .win-back{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:2px;background:var(--deep-green);color:#fff;border:1px solid rgba(0,0,0,0.12);cursor:pointer;font-weight:700;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.08);}
+  .all-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:180px;gap:12px}
+  .app-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:8px;border-radius:6px;background:var(--bg);border:1px solid #eee}
+  .app-card img{width:90px;height:90px;object-fit:cover;border-radius:8px;display:block}
 
-/* Main layout */
-main{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
-.wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
-.wheel-container{position:relative;display:flex;flex-direction:column;align-items:center;}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:9999}
+  .modal{background:var(--bg);border-radius:8px;padding:16px;max-width:880px;width:94%;box-shadow:0 6px 30px rgba(0,0,0,0.2)}
+  .form-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  input[type="text"],input[type="url"],textarea{flex:1;padding:8px;border:1px solid #ddd;border-radius:6px;background:#fff}
+  .admin-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+  .file-preview{width:64px;height:64px;border:1px dashed #ddd;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--bg);overflow:hidden}
+  .file-preview img{width:100%;height:100%;object-fit:cover;display:block}
+  .modal .win-btn{ background:var(--deep-green); color:#fff; border-color: rgba(0,0,0,0.06); box-shadow:none; }
+  .modal .win-btn:hover{ background:var(--accent); }
+  .modal .win-btn.ghost{ background:transparent; color:var(--deep-green); border:1px solid var(--deep-green); box-shadow:none; }
+  .modal .win-btn.ghost:hover{ background:rgba(11,102,35,0.06); color:var(--deep-green); }
 
-/* Wheel */
-.wheel{
-  width:var(--wheel-size);height:var(--wheel-size);border-radius:50%;position:relative;overflow:visible;
-  box-shadow:var(--shadow-lg); background:conic-gradient(#e6eefc 0deg 360deg);
-  border:6px solid var(--wheel-outline); transform-origin:center center; will-change:transform;
-}
-
-/* center button */
-.wheel-center{
-  position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
-  width:120px;height:120px;border-radius:50%;background:linear-gradient(180deg,#fff,#f7fbff);
-  display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--primary-600);cursor:pointer;
-  box-shadow:0 10px 30px rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.06);transition:transform 140ms;
-}
-.wheel-center:active{transform:translate(-50%,-50%) scale(.98)}
-
-/* Arrow moved close to wheel bottom edge using absolute positioning */
-.arrow{
-  position:absolute;
-  left:50%;
-  transform:translateX(-50%);
-  /* position relative to wheel center + half wheel - small offset to hug border */
-  top: calc(50% + var(--wheel-size) / 2 - 8px); /* 8px upward overlap so arrow tip sits near border */
-  width:0;height:0;
-  border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:30px solid var(--arrow-color);
-  filter:drop-shadow(0 4px 12px rgba(0,0,0,0.12));
-  z-index:30;
-}
-
-/* Controls */
-.controls{display:flex;gap:12px;align-items:center}
-.primary{
-  padding:10px 20px;border-radius:10px;border:0;background:linear-gradient(180deg,var(--primary),var(--primary-600));
-  color:#fff;cursor:pointer;box-shadow:0 10px 30px rgba(59,130,246,0.12);transition:transform 120ms,box-shadow 120ms;
-}
-.primary:hover{transform:translateY(-3px)}
-.secondary{
-  padding:10px 14px;border-radius:10px;border:1px solid rgba(15,23,36,0.06);background:#fff;color:var(--text);cursor:pointer;
-  transition:transform 120ms;
-}
-.secondary:hover{transform:translateY(-2px)}
-
-/* Modal base & animation */
-.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(9,30,66,0.32);z-index:60}
-.modal[aria-hidden="false"]{display:flex}
-.modal-content{
-  background:var(--card);color:var(--text);padding:18px;border-radius:var(--radius);min-width:320px;max-width:620px;
-  box-shadow:0 30px 80px rgba(2,6,23,0.12);
-  transform: translateY(12px) scale(.98);
-  opacity:0;
-  transition: transform 280ms cubic-bezier(.2,.9,.25,1), opacity 220ms ease;
-}
-.modal[aria-hidden="false"] .modal-content{transform: translateY(0) scale(1);opacity:1}
-
-/* Modal header style */
-.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.modal-title{font-weight:700}
-.modal-body{max-height:60vh;overflow:auto;padding-top:6px}
-
-/* Mode list & preset list */
-.mode-list{display:flex;flex-direction:column;gap:10px}
-.mode-item{
-  display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;border:1px solid rgba(15,23,36,0.04);
-  background:linear-gradient(180deg,#fff,#fbfdff);cursor:pointer;transition:transform 120ms,box-shadow 120ms;
-}
-.mode-item:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(59,130,246,0.06)}
-
-/* Settings navigation tabs */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.nav-btn{padding:8px 12px;border-radius:10px;border:1px solid rgba(15,23,36,0.06);background:#fff;cursor:pointer}
-.nav-btn.active{background:linear-gradient(180deg,var(--primary),var(--primary-600));color:#fff;box-shadow:0 10px 30px rgba(59,130,246,0.08)}
-
-/* Items list */
-.items-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:6px}
-.item-row{display:flex;gap:8px;align-items:center;padding:8px;border-radius:10px;background:linear-gradient(180deg,#fbfdff,#fff)}
-.item-row input{flex:1;border:0;background:transparent;color:var(--text);padding:6px;border-radius:6px}
-.item-row .remove{background:transparent;border:0;color:var(--muted);cursor:pointer;padding:6px 8px;border-radius:8px}
-
-/* IO area */
-.io-area textarea{width:100%;height:120px;border-radius:8px;border:1px solid rgba(15,23,36,0.06);padding:8px}
-
-/* result popup */
-.result-popup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(9,30,66,0.18);z-index:70}
-.result-popup[aria-hidden="false"]{display:flex}
-.result-card{background:var(--card);padding:20px;border-radius:12px;min-width:260px;text-align:center;box-shadow:0 12px 36px rgba(2,6,23,0.08)}
-.result-card h2{margin:6px 0 14px 0}
-.confetti-piece{position:fixed;width:10px;height:14px;border-radius:2px;z-index:80;pointer-events:none;opacity:0}
-
-/* labels vertical */
-.sector-label{position:absolute; left:50%; top:50%; transform-origin:0 0; pointer-events:none; font-size:var(--label-font-size); font-weight:700; color:var(--card); text-shadow:0 1px 1px rgba(0,0,0,0.12); writing-mode:vertical-rl; text-orientation:upright; white-space:nowrap; line-height:1; max-height:160px; overflow:hidden}
-
-/* responsive */
-@media (max-width:720px){
-  :root{--wheel-size:320px}
-  .modal-content{max-width:92vw}
-  .wheel-center{width:96px;height:96px}
-}
+  @media (max-width:900px){
+    section.store-section{min-width:300px;flex:0 0 300px}
+    .all-grid{grid-template-columns:repeat(2,1fr)}
+  }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="title">转盘抽奖（浅蓝主题）</div>
-  <div class="top-right">
-    <button class="circle-btn" id="modeBtn" title="模式">模</button>
-    <button class="circle-btn" id="downloadBtn" title="下载">下</button>
-    <button class="circle-btn" id="settingsBtn" title="设置">设</button>
-  </div>
-</header>
-
-<main>
-  <div class="wheel-wrap">
-    <div class="wheel-container">
-      <div id="wheel" class="wheel" tabindex="0" title="点击中间开始/暂停">
-        <div class="wheel-center" id="wheelCenter">开始</div>
-      </div>
-      <div class="arrow" id="arrow" aria-hidden="true"></div>
-    </div>
-
-    <div class="controls">
-      <button id="spinBtn" class="primary">开始</button>
-      <button id="pauseBtn" class="secondary" style="display:none;">暂停并抽取</button>
-    </div>
-  </div>
-</main>
-
-<!-- Mode modal -->
-<div class="modal" id="modeModal" aria-hidden="true">
-  <div class="modal-content" role="dialog" aria-modal="true">
-    <div class="modal-header">
-      <div class="modal-title">选择模式</div>
-      <button class="close-modal" id="closeMode">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="mode-list">
-        <div class="mode-item" data-mode="people">抽人 <small style="color:var(--muted)">— 预设</small></div>
-        <div class="mode-item" data-mode="punish">抽惩罚</div>
-        <div class="mode-item" data-mode="honor">抽荣誉</div>
-        <div class="mode-item" data-mode="reward">抽奖励</div>
-        <div class="mode-item" data-mode="numbers">抽数字（自定义范围）</div>
-      </div>
-    </div>
-  </div>
+<div id="splash" aria-hidden="false">
+  <div class="splash-icon" id="splashIcon"><img src="" alt="商店图标" /></div>
 </div>
 
-<!-- Download modal -->
-<div class="modal" id="downloadModal" aria-hidden="true">
-  <div class="modal-content" role="dialog" aria-modal="true">
-    <div class="modal-header">
-      <div class="modal-title">下载</div>
-      <button class="close-modal" id="closeDownload">✕</button>
+<div class="app-shell" id="appShell" style="display:none;">
+  <header>
+    <div class="left-group">
+      <div class="store-icon" id="headerIcon"><img src="" alt="商店" /></div>
+      <div class="home-text" id="homeBtn">主页</div>
     </div>
-    <div class="modal-body">
-      <p style="margin:6px 0 12px 0">版本号：<strong id="appVersion">v1.0.0</strong></p>
-      <p>点击下面按钮跳转到网盘下载：</p>
-      <a id="downloadLink" class="primary" href="https://1853858223.share.123pan.cn/123pan/H1RPvd-vQlhd" target="_blank" rel="noopener">前往网盘下载</a>
+
+    <div class="search-box" role="search">
+      <input id="searchInput" placeholder="搜索应用（按回车或点放大镜）" />
+      <button id="searchBtn" title="搜索" class="win-btn">🔍 搜索</button>
     </div>
-  </div>
+
+    <div class="right-group">
+      <div class="small muted">主题：深绿色</div>
+      <button class="win-btn" id="adminBtn">管理员模式</button>
+    </div>
+  </header>
+
+  <main id="mainContent" role="main">
+    <section class="store-section" id="sectionRecommend">
+      <h3 id="recTitle">推荐</h3>
+      <div id="recommendMain" class="recommend-main"></div>
+    </section>
+
+    <section class="store-section" id="sectionRecommended">
+      <h3 id="recDownTitle">推荐下载</h3>
+      <div id="recommendedGrid" class="grid-3x2"></div>
+    </section>
+
+    <section class="store-section" id="sectionHot">
+      <h3 id="hotTitle">热榜</h3>
+      <div id="hotList" class="grid-3x2"></div>
+    </section>
+
+    <section class="store-section" id="sectionRandom">
+      <h3 id="randTitle">随机推荐</h3>
+      <div id="randomGrid" class="rect-grid"></div>
+    </section>
+
+    <section class="store-section" id="sectionAll">
+      <h3 id="allTitle">查看所有应用（点击展开全页）</h3>
+      <div id="allPreview" class="grid-3x2"></div>
+    </section>
+  </main>
 </div>
 
-<!-- Settings modal -->
-<div class="modal" id="settingsModal" aria-hidden="true">
-  <div class="modal-content" role="dialog" aria-modal="true">
-    <div class="modal-header">
-      <div class="modal-title">设置与自定义</div>
-      <button class="close-modal" id="closeSettings">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="tabs" id="tabs">
-        <button class="nav-btn active" data-target="items">抽项</button>
-        <button class="nav-btn" data-target="password">密码</button>
-        <button class="nav-btn" data-target="io">导入/导出</button>
-        <button class="nav-btn" data-target="presets">预设</button>
-      </div>
-
-      <div id="page-items" class="settings-page" style="display:block">
-        <h4 style="margin:6px 0">抽项列表</h4>
-        <div id="itemsList" class="items-list"></div>
-        <div class="add-item" style="display:flex;gap:8px;margin-top:10px">
-          <input id="newItemInput" placeholder="输入新的抽项并回车" />
-          <button id="addItemBtn" class="primary">添加</button>
-        </div>
-      </div>
-
-      <div id="page-password" class="settings-page" style="display:none">
-        <h4 style="margin:6px 0">密码保护（本地）</h4>
-        <label style="display:block;margin:6px 0">设置密码: <input type="password" id="setPassword" placeholder="留空表示无密码" /></label>
-        <label style="display:block;margin:6px 0">输入密码以解锁: <input type="password" id="unlockPassword" placeholder="输入密码后点击解锁" /></label>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button id="savePasswordBtn" class="primary">保存密码</button>
-          <button id="unlockBtn" class="secondary">解锁编辑</button>
-          <button id="clearPwBtn" class="secondary" style="background:#fff;border-color:#ffdcdc;color:#ff4d4d">清除密码</button>
-        </div>
-      </div>
-
-      <div id="page-io" class="settings-page" style="display:none">
-        <h4 style="margin:6px 0">导出 / 导入</h4>
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          <input id="schemeName" placeholder="方案名称（导出用）" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)" />
-          <button id="exportBtn" class="primary">导出为文本</button>
-        </div>
-        <textarea id="importArea" class="io-area" placeholder="在此粘贴导出的文本或直接粘贴 JSON"></textarea>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button id="importBtn" class="primary">快速导入</button>
-          <input type="file" id="importFile" accept=".txt,.json" />
-        </div>
-      </div>
-
-      <div id="page-presets" class="settings-page" style="display:none">
-        <h4 style="margin:6px 0">预设模板</h4>
-        <div class="mode-list" style="margin-bottom:10px">
-          <div class="mode-item" data-mode="people">抽人</div>
-          <div class="mode-item" data-mode="punish">抽惩罚</div>
-          <div class="mode-item" data-mode="honor">抽荣誉</div>
-          <div class="mode-item" data-mode="reward">抽奖励</div>
-        </div>
-        <h5 style="margin:6px 0">生成数字范围</h5>
-        <div style="display:flex;gap:8px">
-          <input id="numStart" placeholder="开始" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)" />
-          <input id="numEnd" placeholder="结束" style="padding:8px;border-radius:8px;border:1px solid rgba(15,23,36,0.06)" />
-          <button id="genNumbers" class="primary">生成并加载</button>
-        </div>
-      </div>
-
-    </div>
+<div id="allOverlay" class="overlay" role="dialog" aria-hidden="true">
+  <div class="topbar">
+    <button id="allBack" class="win-back">◀ 返回</button>
+    <div style="font-weight:700;color:var(--deep-green)">查看所有应用</div>
+    <div style="flex:1"></div>
+    <div class="small muted">共 <span id="allCount">0</span> 个应用</div>
   </div>
+  <div id="allGrid" class="all-grid"></div>
 </div>
 
-<!-- Load modal (initial) -->
-<div class="modal load-modal" id="loadModal" aria-hidden="true">
-  <div class="modal-content">
-    <div class="center-text" style="font-size:36px;font-weight:800;color:var(--primary)">666</div>
-    <div style="display:flex;gap:12px">
-      <button id="closeLoad" class="primary">关闭</button>
-    </div>
+<div id="searchOverlay" class="overlay" role="dialog" aria-hidden="true">
+  <div class="topbar">
+    <button id="searchBack" class="win-back">◀ 返回</button>
+    <input id="searchQueryDisplay" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:6px" readonly />
+    <div style="width:12px"></div>
   </div>
+  <div id="searchResults" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px"></div>
 </div>
 
-<!-- Result -->
-<div id="resultPopup" class="result-popup" aria-hidden="true">
-  <div class="result-card">
-    <h2 id="resultText"></h2>
-    <button id="closeResult" class="primary">确定</button>
-  </div>
-</div>
+<div id="modalRoot" style="display:none;"></div>
 
 <script>
-(() => {
-  "use strict";
+const ADMIN_PASSWORD = 'wdsj2026';
+const LS_APPS = 'appstore_apps';
+const LS_FAVS = 'appstore_favs';
+const LS_STORE_ICON = 'appstore_store_icon';
 
-  // Constants & defaults
-  const DOWNLOAD_URL = "https://1853858223.share.123pan.cn/123pan/H1RPvd-vQlhd";
-  const APP_VERSION = "v1.0.0";
-  const DEFAULT_VELOCITY = Number(getComputedStyle(document.documentElement).getPropertyValue('--fast-velocity')) || 1800;
-  const defaultModes = {
-    people: ["张三","李四","王五","赵六","小七","小明"],
-    punish: ["俯卧撑10个","写检讨","请客吃饭","背一首诗","发红包"],
-    honor: ["优秀员工","最佳创意","最佳团队","最佳协作"],
-    reward: ["电影票","下午茶","小礼物","代金券"]
+function uid(){ return 'a'+Math.random().toString(36).slice(2,9) }
+function loadApps(){ try{ return JSON.parse(localStorage.getItem(LS_APPS)||'[]') }catch(e){return []} }
+function saveApps(arr){ localStorage.setItem(LS_APPS, JSON.stringify(arr)) }
+function loadFavs(){ try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]') }catch(e){return []} }
+function saveFavs(a){ localStorage.setItem(LS_FAVS, JSON.stringify(a)) }
+function loadStoreIcon(){ return localStorage.getItem(LS_STORE_ICON) }
+function saveStoreIcon(dataUrl){ localStorage.setItem(LS_STORE_ICON, dataUrl) }
+
+let apps = loadApps();
+let favs = loadFavs();
+let storeIcon = loadStoreIcon();
+
+const el = id=>document.getElementById(id);
+
+/* simplified: no transparent processing; upload -> dataURL directly */
+function fileToDataUrl(file){ return new Promise((res,rej)=>{ const r = new FileReader(); r.onload = ()=>res(r.result); r.onerror = rej; r.readAsDataURL(file); }); }
+
+function placeholderStore(){ return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="100%" height="100%" fill="#fff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#999" font-size="36">商店</text></svg>') }
+
+function showSplashThenStart(){
+  const splash = el('splash');
+  const shell = el('appShell');
+  el('splashIcon').querySelector('img').src = storeIcon || placeholderStore();
+  el('headerIcon').querySelector('img').src = storeIcon || placeholderStore();
+  const delay = 3000 + Math.floor(Math.random()*1000);
+  setTimeout(()=>{
+    splash.style.display='none';
+    shell.style.display='block';
+    render();
+  }, delay);
+}
+
+/* render functions */
+function render(){
+  renderHeaderIcon();
+  renderRecommend();
+  renderRecommendedGrid();
+  renderHotList();
+  renderRandom();
+  renderAllPreview();
+}
+function renderHeaderIcon(){ const h = el('headerIcon').querySelector('img'); h.src = storeIcon || placeholderStore(); }
+function placeholderSquare(){ return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="100%" height="100%" fill="#e6e6e6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#999" font-size="24">图标</text></svg>') }
+function placeholderRect(){ return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="150"><rect width="100%" height="100%" fill="#e6e6e6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#999" font-size="24">长图</text></svg>') }
+function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;') }
+
+/* UI rendering */
+function renderRecommend(){
+  const root = el('recommendMain'); root.innerHTML='';
+  if(!apps.length){ root.innerHTML = '<div class="small muted">连接服务器失败</div>'; return; }
+  const a = apps[0];
+  const img = document.createElement('img'); img.src = a.square||a.rect||placeholderSquare();
+  const info = document.createElement('div');
+  info.innerHTML = `<div style="font-weight:700">${escapeHtml(a.name)}</div>
+    <div class="small muted" style="margin-top:6px">${escapeHtml(a.desc||'暂无介绍')}</div>
+    <div class="controls">
+      <button class="win-btn" onclick="onDownload('${a.id}')">下载 / 购买</button>
+      <button class="win-btn ghost" onclick="openAdminEdit('${a.id}')">编辑</button>
+      <div class="fav" onclick="toggleFav('${a.id}', this)">⭐</div>
+    </div>
+    <div class="small muted" style="margin-top:8px">下载量：${a.downloads||0} &nbsp; 价格：${a.price||'免费'}</div>`;
+  root.appendChild(img); root.appendChild(info);
+}
+function renderRecommendedGrid(){ const grid = el('recommendedGrid'); grid.innerHTML=''; const items = apps.slice(0,6); if(!items.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } return; } items.forEach(a=>{ const t=document.createElement('div'); t.className='tile'; const i=document.createElement('img'); i.src=a.square||a.rect||placeholderSquare(); t.appendChild(i); const title=document.createElement('div'); title.className='title'; title.textContent=a.name; t.appendChild(title); t.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(t); }); for(let i=items.length;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } }
+function renderHotList(){ const grid=el('hotList'); grid.innerHTML=''; let hot=apps.filter(a=>a.downloads>0).sort((x,y)=>y.downloads-x.downloads).slice(0,6); if(!hot.length) hot=apps.slice(0,6); if(!hot.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } return; } hot.forEach(a=>{ const t=document.createElement('div'); t.className='tile'; const i=document.createElement('img'); i.src=a.square||a.rect||placeholderSquare(); t.appendChild(i); const title=document.createElement('div'); title.className='title'; title.textContent=a.name; t.appendChild(title); t.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(t); }); for(let i=hot.length;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } }
+function renderRandom(){ const grid=el('randomGrid'); grid.innerHTML=''; if(!apps.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='rect-tile skeleton'; grid.appendChild(); } return; } const shuffled=apps.slice().sort(()=>0.5-Math.random()).slice(0,6); shuffled.forEach(a=>{ const b=document.createElement('div'); b.className='rect-tile'; const img=document.createElement('img'); if(a.rect){ img.src=a.rect; img.style.objectFit='cover'; } else if(a.square){ img.src=a.square; img.style.objectFit='cover'; } else img.src=placeholderRect(); b.appendChild(img); b.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(b); }); for(let i=shuffled.length;i<6;i++){ const =document.createElement('div'); .className='rect-tile skeleton'; grid.appendChild(); } }
+function renderAllPreview(){ const pv = el('allPreview'); pv.innerHTML=''; const items=apps.slice(0,6); if(!items.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; pv.appendChild(); } return; } items.forEach(a=>{ const t=document.createElement('div'); t.className='tile'; const i=document.createElement('img'); i.src=a.square||a.rect||placeholderSquare(); t.appendChild(i); const title=document.createElement('div'); title.className='title'; title.textContent=a.name; t.appendChild(title); t.addEventListener('click', ()=>onDownload(a.id)); pv.appendChild(t); }); for(let i=items.length;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; pv.appendChild(); } }
+
+/* interaction */
+function onDownload(appId){ const a = apps.find(x=>x.id===appId); if(!a) return alert('应用未找到'); a.downloads = (a.downloads||0) + 1; saveApps(apps); renderHotList(); if(a.downloadUrl) window.open(a.downloadUrl,'_blank'); else alert('该应用没有设置下载链接'); }
+function toggleFav(appId, elBtn){ favs = loadFavs(); const idx = favs.indexOf(appId); if(idx>=0){ favs.splice(idx,1); if(elBtn) elBtn.style.opacity=0.6 } else { favs.push(appId); if(elBtn) elBtn.style.opacity=1 } saveFavs(favs); }
+
+/* Admin: simplified - no transparency options */
+el('adminBtn').addEventListener('click', ()=>showPasswordPrompt());
+function showPasswordPrompt(){ const html = `<div class="modal"><h3>管理员登录</h3><div class="form-row"><input id="admPwd" type="password" placeholder="管理员密码" /><button class="win-btn" id="admCheck">登录</button><button class="win-btn ghost" id="admCancel">取消</button></div></div>`; showModal(html); document.getElementById('admCancel').onclick = closeModal; document.getElementById('admCheck').onclick = ()=>{ const v=document.getElementById('admPwd').value; if(v===ADMIN_PASSWORD){ openAdminPanel(); } else alert('密码错误'); } }
+
+function openAdminPanel(){
+  const html = `<div class="modal">
+    <h3>管理员面板</h3>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:360px;border:1px solid #f0f0f0;border-radius:6px;padding:10px">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--deep-green)">添加 / 编辑 应用</div>
+        <div class="form-row"><input id="appName" type="text" placeholder="应用名称 (必填)" /></div>
+        <div class="form-row"><textarea id="appDesc" placeholder="应用介绍" rows="3" style="width:100%"></textarea></div>
+        <div class="form-row" style="align-items:center">
+          <div>
+            <label>方形图标（1:1）</label><br/>
+            <input id="squareFile" type="file" accept="image/*" />
+          </div>
+          <div>
+            <label>长方形图标</label><br/>
+            <input id="rectFile" type="file" accept="image/*" />
+          </div>
+          <div>
+            <label>下载链接</label><br/>
+            <input id="downloadUrl" type="url" placeholder="https://..." />
+          </div>
+        </div>
+        <div class="form-row"><input id="appPrice" type="text" placeholder="价格（可选）" /><input id="appDownloads" type="text" placeholder="初始下载量（可选）" /></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+          <button class="win-btn ghost" id="cancelAdd">取消</button>
+          <button class="win-btn" id="addApp">添加应用</button>
+        </div>
+      </div>
+
+      <div style="width:360px;border:1px solid #f0f0f0;border-radius:6px;padding:10px">
+        <div style="font-weight:700;margin-bottom:8px;color:var(--deep-green)">商店图标（单独修改）</div>
+        <div style="margin-bottom:8px">预览：</div>
+        <div class="file-preview" id="storePreview"><img src="${storeIcon||placeholderStore()}" /></div>
+        <div style="height:8px"></div>
+        <div class="form-row">
+          <input id="storeFile" type="file" accept="image/*" />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+          <button class="win-btn ghost" id="cancelIcon">取消</button>
+          <button class="win-btn" id="saveStoreIconBtn">保存商店图标</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;justify-content:flex-end">
+      <button class="win-btn ghost" id="closeAdmin">关闭</button>
+    </div>
+  </div>`;
+  showModal(html);
+
+  document.getElementById('closeAdmin').onclick = closeModal;
+  document.getElementById('cancelAdd').onclick = ()=>{
+    document.getElementById('appName').value=''; document.getElementById('appDesc').value=''; document.getElementById('downloadUrl').value='';
+    document.getElementById('appPrice').value=''; document.getElementById('appDownloads').value='';
   };
 
-  // Helpers
-  const qs = s => document.querySelector(s);
-  const qsa = s => Array.from(document.querySelectorAll(s));
+  document.getElementById('addApp').onclick = async ()=>{
+    const name = document.getElementById('appName').value.trim(); if(!name) return alert('请填写应用名称');
+    const desc = document.getElementById('appDesc').value.trim(); const url = document.getElementById('downloadUrl').value.trim();
+    const price = document.getElementById('appPrice').value.trim(); const downloadsVal = parseInt(document.getElementById('appDownloads').value)||0;
 
-  // DOM refs
-  const wheel = qs("#wheel");
-  const wheelCenter = qs("#wheelCenter");
-  const spinBtn = qs("#spinBtn");
-  const pauseBtn = qs("#pauseBtn");
-  const modeBtn = qs("#modeBtn");
-  const modeModal = qs("#modeModal");
-  const downloadBtn = qs("#downloadBtn");
-  const downloadModal = qs("#downloadModal");
-  const settingsBtn = qs("#settingsBtn");
-  const settingsModal = qs("#settingsModal");
-  const loadModal = qs("#loadModal");
-  const closeLoad = qs("#closeLoad");
-  const resultPopup = qs("#resultPopup");
-  const resultText = qs("#resultText");
-  const closeResult = qs("#closeResult");
-  const downloadLink = qs("#downloadLink");
-  qs("#appVersion").textContent = APP_VERSION;
-  downloadLink.href = DOWNLOAD_URL;
+    let sqData = null;
+    const sqFile = document.getElementById('squareFile').files[0];
+    if(sqFile) sqData = await fileToDataUrl(sqFile);
 
-  // Settings DOM
-  const itemsListEl = qs("#itemsList");
-  const newItemInput = qs("#newItemInput");
-  const addItemBtn = qs("#addItemBtn");
-  const navBtns = qsa(".nav-btn");
-  const exportBtn = qs("#exportBtn");
-  const importBtn = qs("#importBtn");
-  const importArea = qs("#importArea");
-  const importFile = qs("#importFile");
-  const schemeNameInput = qs("#schemeName");
-  const genNumbersBtn = qs("#genNumbers");
-  const numStartInput = qs("#numStart");
-  const numEndInput = qs("#numEnd");
+    let rectData = null;
+    const rectFile = document.getElementById('rectFile').files[0];
+    if(rectFile) rectData = await fileToDataUrl(rectFile);
 
-  // State
-  let items = [];
-  let angle = 0;
-  let animationId = null;
-  let lastTs = null;
-  let angularVelocity = 0;
-  let isSpinning = false;
-  let isDecelerating = false;
+    const newApp = { id: uid(), name, desc, square: sqData, rect: rectData, downloadUrl: url, downloads: downloadsVal, price: price||'免费' };
+    apps.unshift(newApp); saveApps(apps);
+    render();
+    alert('应用已添加（图像直接保存，不做透明处理）');
+    document.getElementById('appName').value=''; document.getElementById('appDesc').value=''; document.getElementById('downloadUrl').value='';
+    document.getElementById('appPrice').value=''; document.getElementById('appDownloads').value='';
+  };
 
-  // Storage
-  function saveItems(){ localStorage.setItem("wheel_items", JSON.stringify(items)); }
-  function loadItems(){
-    const raw = localStorage.getItem("wheel_items");
-    if(raw){ try{ items = JSON.parse(raw) }catch(e){ items = [] } } else { items = []; }
-  }
-  loadItems();
+  document.getElementById('cancelIcon').onclick = ()=>{
+    const pv = document.getElementById('storePreview'); if(pv) pv.innerHTML = '<img src="'+(storeIcon||placeholderStore())+'" />';
+  };
+  document.getElementById('saveStoreIconBtn').onclick = async ()=>{
+    const storeFile = document.getElementById('storeFile').files[0];
+    if(!storeFile) return alert('请先选择一张图片作为商店图标');
+    const data = await fileToDataUrl(storeFile);
+    saveStoreIcon(data); storeIcon = data;
+    const pv = document.getElementById('storePreview'); if(pv) pv.innerHTML = '<img src="'+data+'" />';
+    renderHeaderIcon();
+    alert('商店图标已保存（直接保存原图）');
+  };
+}
 
-  // Render wheel
-  function renderWheel(){
-    const n = Math.max(1, items.length || 1);
-    const entries = items.length ? items : Array.from({length:n}, ()=>"—");
-    const anglePer = 360 / n;
-    const colors = [];
-    for(let i=0;i<n;i++){
-      const hue = Math.round((i*360/n) + (i%2?6:-6));
-      colors.push(`hsl(${hue}deg 75% 60%)`);
-    }
-    const stops = colors.map((c,i)=>`${c} ${i*anglePer}deg ${(i+1)*anglePer}deg`).join(", ");
-    wheel.style.background = `conic-gradient(${stops})`;
+/* edit app (simple direct upload) */
+function openAdminEdit(appId){
+  const a = apps.find(x=>x.id===appId); if(!a) return alert('未找到应用');
+  const html = `<div class="modal"><h3>编辑应用</h3><div style="max-height:60vh;overflow:auto;padding-right:6px">
+    <div class="form-row"><input id="eName" type="text" value="${escapeHtml(a.name)}" /></div>
+    <div class="form-row"><textarea id="eDesc" rows="3" style="width:100%">${escapeHtml(a.desc||'')}</textarea></div>
+    <div class="form-row" style="align-items:center">
+      <div>
+        <label>当前方形：</label><br/>
+        <div class="file-preview"><img id="eSqPrev" src="${a.square||placeholderSquare()}" /></div><br/>
+        <input id="eSquareFile" type="file" accept="image/*" />
+      </div>
+      <div>
+        <label>当前长方：</label><br/>
+        <div class="file-preview"><img id="eRectPrev" src="${a.rect||placeholderRect()}" /></div><br/>
+        <input id="eRectFile" type="file" accept="image/*" />
+      </div>
+      <div>
+        <label>下载链接</label><br/>
+        <input id="eUrl" type="url" value="${escapeHtml(a.downloadUrl||'')}" />
+      </div>
+    </div>
+    <div class="form-row"><input id="ePrice" type="text" value="${escapeHtml(a.price||'')}" /><input id="eDownloads" type="text" value="${a.downloads||0}" /></div>
+    </div><div class="admin-actions"><button class="win-btn ghost" id="delApp">删除</button><button class="win-btn ghost" id="cancelEdit">取消</button><button class="win-btn" id="saveEdit">保存</button></div></div>`;
+  showModal(html);
+  document.getElementById('cancelEdit').onclick = closeModal;
+  document.getElementById('delApp').onclick = ()=>{
+    if(!confirm('确认删除该应用？')) return;
+    apps = apps.filter(x=>x.id!==appId); saveApps(apps); closeModal(); render();
+  };
+  document.getElementById('saveEdit').onclick = async ()=>{
+    a.name = document.getElementById('eName').value.trim();
+    a.desc = document.getElementById('eDesc').value.trim();
+    a.downloadUrl = document.getElementById('eUrl').value.trim();
+    a.price = document.getElementById('ePrice').value.trim() || '免费';
+    a.downloads = parseInt(document.getElementById('eDownloads').value) || 0;
+    const f1 = document.getElementById('eSquareFile').files[0]; const f2 = document.getElementById('eRectFile').files[0];
+    if(f1) a.square = await fileToDataUrl(f1);
+    if(f2) a.rect = await fileToDataUrl(f2);
+    saveApps(apps); closeModal(); render();
+  };
+}
 
-    qsa(".sector-label").forEach(x=>x.remove());
-    const wheelSize = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--wheel-size')) || 360;
-    const r = wheelSize/2;
-    const out = Math.max(40, r - 60);
-    entries.forEach((text,i)=>{
-      const mid = i * anglePer + anglePer/2;
-      const el = document.createElement("div");
-      el.className = "sector-label";
-      el.textContent = text;
-      el.style.transform = `rotate(${mid}deg) translateY(-${out}px) rotate(180deg) translateX(-50%)`;
-      el.style.left = "50%";
-      el.style.top = "50%";
-      el.style.width = `${Math.max(48, out)}px`;
-      el.style.textAlign = "center";
-      el.title = text;
-      wheel.appendChild(el);
-    });
-    wheel.style.transform = `rotate(${angle}deg)`;
-  }
-  renderWheel();
+/* modal helpers & misc UI */
+function showModal(innerHtml){ const root = el('modalRoot'); root.innerHTML = '<div class="modal-backdrop">'+innerHtml+'</div>'; root.style.display='block'; root.querySelector('.modal-backdrop').addEventListener('click', (e)=>{ if(e.target.classList.contains('modal-backdrop')) closeModal(); }); }
+function closeModal(){ el('modalRoot').innerHTML=''; el('modalRoot').style.display='none'; }
 
-  // Animation loop
-  function norm(a){ return ((a%360)+360)%360; }
-  function rafLoop(ts){
-    if(!lastTs) lastTs = ts;
-    const dt = (ts - lastTs)/1000; lastTs = ts;
-    angle = norm(angle + angularVelocity * dt);
-    wheel.style.transform = `rotate(${angle}deg)`;
-    animationId = requestAnimationFrame(rafLoop);
-  }
+el('allTitle').addEventListener('click', openAllOverlay);
+el('allBack').addEventListener('click', closeAllOverlay);
+function openAllOverlay(){ const ov = el('allOverlay'); ov.style.display='flex'; ov.setAttribute('aria-hidden','false'); renderAllGrid(); }
+function closeAllOverlay(){ const ov = el('allOverlay'); ov.style.display='none'; ov.setAttribute('aria-hidden','true'); }
 
-  // Start continuous spin
-  function startContinuous(){
-    if(isSpinning || isDecelerating) return;
-    if(items.length === 0){ alert("当前转盘没有任何抽项，请先在设置中添加或加载预设。"); return; }
-    if(animationId){ cancelAnimationFrame(animationId); animationId = null; }
-    lastTs = null;
-    angularVelocity = DEFAULT_VELOCITY;
-    isSpinning = true;
-    animationId = requestAnimationFrame(rafLoop);
-    spinBtn.style.display = "none";
-    pauseBtn.style.display = "inline-block";
-    wheelCenter.textContent = "暂停";
-  }
+function renderAllGrid(){ const g=el('allGrid'); g.innerHTML=''; el('allCount').textContent = apps.length; if(!apps.length){ g.innerHTML = '<div class="small muted">暂无应用</div>'; return; } apps.forEach(a=>{ const c=document.createElement('div'); c.className='app-card'; const img=document.createElement('img'); img.src=a.square||a.rect||placeholderSquare(); const name=document.createElement('div'); name.style.fontWeight='700'; name.textContent=a.name; const desc=document.createElement('div'); desc.className='small muted'; desc.textContent=a.desc||''; const row=document.createElement('div'); row.style.display='flex'; row.style.width='100%'; row.style.justifyContent='space-between'; row.style.alignItems='center'; const btn=document.createElement('button'); btn.className='win-btn'; btn.textContent='下载'; btn.onclick = ()=>onDownload(a.id); const editBtn=document.createElement('button'); editBtn.className='win-btn ghost'; editBtn.textContent='编辑'; editBtn.onclick = ()=>{ openAdminEdit(a.id); }; row.appendChild(btn); row.appendChild(editBtn); c.appendChild(img); c.appendChild(name); c.appendChild(desc); c.appendChild(row); g.appendChild(c); }); }
 
-  // Stop and decelerate
-  function stopAndDecelerate(){
-    if(!isSpinning || isDecelerating) return;
-    isDecelerating = true;
-    if(animationId){ cancelAnimationFrame(animationId); animationId = null; }
-    lastTs = null;
-    const n = items.length;
-    if(n === 0){ isSpinning = false; isDecelerating = false; return; }
-    const chosenIndex = Math.floor(Math.random() * n);
-    const sector = 360 / n;
-    const mid = chosenIndex * sector + sector/2;
-    const targetAngle = norm(180 - mid);
-    const currentAngle = angle;
-    const delta = norm(targetAngle - currentAngle);
-    const extras = 1 + Math.floor(Math.random()*3);
-    const finalAngle = currentAngle + extras*360 + delta;
-    const duration = Math.min(5, 2.0 + extras*0.8);
-    const startAngle = currentAngle;
-    const startTime = performance.now();
-    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+/* search */
+el('searchBtn').addEventListener('click', ()=>doSearch());
+el('searchInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') doSearch(); });
+function doSearch(){ const q = el('searchInput').value.trim(); if(!q) return alert('请输入搜索关键词'); openSearchOverlay(q); }
+function openSearchOverlay(query){ el('searchOverlay').style.display='flex'; el('searchOverlay').setAttribute('aria-hidden','false'); el('searchQueryDisplay').value = query; const  = query.toLowerCase(); const results = apps.filter(a=> (a.name && a.name.toLowerCase().includes()) || (a.desc && a.desc.toLowerCase().includes()) ); renderSearchResults(results); }
+el('searchBack').addEventListener('click', ()=>{ el('searchOverlay').style.display='none'; el('searchOverlay').setAttribute('aria-hidden','true'); });
 
-    function decel(now){
-      const elapsed = (now - startTime)/1000;
-      const t = Math.min(1, elapsed/duration);
-      const eased = easeOutCubic(t);
-      angle = norm(startAngle + (finalAngle - startAngle) * eased);
-      wheel.style.transform = `rotate(${angle}deg)`;
-      if(t < 1) animationId = requestAnimationFrame(decel);
-      else {
-        if(animationId){ cancelAnimationFrame(animationId); animationId = null; }
-        isSpinning = false;
-        isDecelerating = false;
-        spinBtn.style.display = "inline-block";
-        pauseBtn.style.display = "none";
-        wheelCenter.textContent = "开始";
-        showResult(items[chosenIndex]);
-      }
-    }
-    animationId = requestAnimationFrame(decel);
-  }
-
-  // Bind start/stop
-  spinBtn.addEventListener("click", startContinuous);
-  pauseBtn.addEventListener("click", stopAndDecelerate);
-  wheelCenter.addEventListener("click", ()=> {
-    if(isDecelerating) return;
-    if(isSpinning) stopAndDecelerate(); else startContinuous();
+function renderSearchResults(list){
+  const box = el('searchResults'); box.innerHTML='';
+  if(!list.length){ box.innerHTML = '<div class="small muted">未找到相关应用</div>'; return; }
+  list.forEach(a=>{
+    const c = document.createElement('div'); c.className='app-card';
+    const img = document.createElement('img'); img.src = a.square||a.rect||placeholderSquare();
+    const name = document.createElement('div'); name.style.fontWeight='700'; name.textContent = a.name;
+    const desc = document.createElement('div'); desc.className='small muted'; desc.textContent = a.desc||'';
+    const row = document.createElement('div'); row.style.display='flex'; row.style.width='100%'; row.style.justifyContent='space-between'; row.style.alignItems='center';
+    const btn = document.createElement('button'); btn.className='win-btn'; btn.textContent='下载'; btn.onclick = ()=>onDownload(a.id);
+    const editBtn = document.createElement('button'); editBtn.className='win-btn ghost'; editBtn.textContent='编辑'; editBtn.onclick = ()=>openAdminEdit(a.id);
+    row.appendChild(btn); row.appendChild(editBtn);
+    c.appendChild(img); c.appendChild(name); c.appendChild(desc); c.appendChild(row);
+    box.appendChild(c);
   });
+}
 
-  // Modal helpers
-  function openModal(m){ m.setAttribute("aria-hidden","false"); }
-  function closeModal(m){ m.setAttribute("aria-hidden","true"); }
+/* init */
+document.addEventListener('DOMContentLoaded', ()=>{
+  storeIcon = loadStoreIcon();
+  el('splashIcon').querySelector('img').src = storeIcon||placeholderStore();
+  el('headerIcon').querySelector('img').src = storeIcon||placeholderStore();
+  showSplashThenStart();
+});
 
-  modeBtn.addEventListener("click", ()=> openModal(modeModal));
-  downloadBtn.addEventListener("click", ()=> openModal(downloadModal));
-  settingsBtn.addEventListener("click", ()=> { openModal(settingsModal); populateSettings(); });
-
-  qsa(".close-modal").forEach(b=>b.addEventListener("click", e=> {
-    const modal = e.currentTarget.closest(".modal");
-    if(modal) closeModal(modal);
-  }));
-  qsa(".modal").forEach(m=> m.addEventListener("click", e=> { if(e.target === m) closeModal(m); }));
-
-  // initial load modal show (animated)
-  document.addEventListener("DOMContentLoaded", ()=>{
-    setTimeout(()=> openModal(loadModal), 120);
-  });
-  closeLoad.addEventListener("click", ()=> closeModal(loadModal));
-
-  // Preset actions
-  qsa(".mode-item").forEach(mi=>{
-    mi.addEventListener("click", e=>{
-      const mode = e.currentTarget.dataset.mode;
-      if(mode === 'numbers'){
-        const start = prompt("请输入起始数字（整数）", "1"); if(start === null) return;
-        const end = prompt("请输入结束数字（整数）", "100"); if(end === null) return;
-        const s = parseInt(start,10), eN = parseInt(end,10);
-        if(isNaN(s) || isNaN(eN) || s > eN){ alert("范围无效"); return; }
-        const arr=[]; for(let i=s;i<=eN;i++) arr.push(String(i));
-        items = arr; saveItems(); renderWheel(); closeModal(modeModal);
-      } else if(defaultModes[mode]){
-        items = defaultModes[mode].slice(); saveItems(); renderWheel(); closeModal(modeModal); closeModal(settingsModal);
-      }
-    });
-  });
-
-  // Tabs in settings
-  navBtns.forEach(btn=>{
-    btn.addEventListener("click", e=>{
-      navBtns.forEach(b=>b.classList.remove("active"));
-      btn.classList.add("active");
-      qsa(".settings-page").forEach(p=>p.style.display = 'none');
-      const target = btn.dataset.target;
-      const el = qs(`#page-${target}`);
-      if(el) el.style.display = 'block';
-    });
-  });
-
-  // Settings list populate
-  function populateSettings(){
-    if(!itemsListEl) return;
-    itemsListEl.innerHTML = "";
-    items.forEach((it, idx)=>{
-      const row = document.createElement("div"); row.className = "item-row";
-      const input = document.createElement("input"); input.value = it;
-      input.addEventListener("change", e=>{ items[idx] = e.target.value; saveItems(); renderWheel(); });
-      const rem = document.createElement("button"); rem.className = "remove"; rem.textContent = "删除";
-      rem.addEventListener("click", ()=>{ items.splice(idx,1); saveItems(); populateSettings(); renderWheel(); });
-      row.appendChild(input); row.appendChild(rem); itemsListEl.appendChild(row);
-    });
-  }
-  if(addItemBtn) addItemBtn.addEventListener("click", ()=>{
-    const v = newItemInput.value.trim(); if(!v) return;
-    items.push(v); newItemInput.value = ""; saveItems(); populateSettings(); renderWheel();
-  });
-  if(newItemInput) newItemInput.addEventListener("keydown", e=>{ if(e.key === "Enter") addItemBtn.click(); });
-
-  // Generate numbers in presets tab
-  if(genNumbersBtn) genNumbersBtn.addEventListener("click", ()=>{
-    const s = parseInt(numStartInput.value,10); const eN = parseInt(numEndInput.value,10);
-    if(isNaN(s) || isNaN(eN) || s > eN){ alert("请输入有效范围"); return; }
-    const arr=[]; for(let i=s;i<=eN;i++) arr.push(String(i));
-    items = arr; saveItems(); renderWheel(); alert(`已生成 ${arr.length} 个数字并加载到转盘`);
-  });
-
-  // Export / Import
-  function exportScheme(){
-    const payload = { name: schemeNameInput.value || `wheel-scheme-${new Date().toISOString()}`, createdAt: new Date().toISOString(), items: items.slice() };
-    const text = JSON.stringify(payload, null, 2);
-    const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = `${payload.name}.txt`; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  }
-  if(exportBtn) exportBtn.addEventListener("click", exportScheme);
-
-  function importFromText(text){
-    try{
-      const obj = JSON.parse(text);
-      if(obj && Array.isArray(obj.items)){ items = obj.items.map(x=>String(x)); saveItems(); renderWheel(); populateSettings(); alert("导入成功，已替换当前抽项。"); return; }
-      const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-      if(lines.length){ items = lines; saveItems(); renderWheel(); populateSettings(); alert("导入成功（按行导入）。"); return; }
-      alert("无法识别导入内容。");
-    }catch(e){ alert("导入失败：不是有效 JSON，请尝试逐行粘贴。"); }
-  }
-  if(importBtn) importBtn.addEventListener("click", ()=>{ const txt = importArea.value.trim(); if(!txt){ alert("请粘贴要导入的文本或 JSON"); return; } importFromText(txt); });
-  if(importFile) importFile.addEventListener("change", e=>{ const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=> importFromText(String(reader.result)); reader.readAsText(f); });
-
-  // Result popup
-  if(closeResult) closeResult.addEventListener("click", ()=> resultPopup.setAttribute("aria-hidden","true"));
-  function showResult(text){
-    resultText.textContent = text;
-    resultPopup.setAttribute("aria-hidden","false");
-    launchConfetti();
-  }
-  function launchConfetti(){
-    const colors = ["#7dd3fc","#93c5fd","#fbcfe8","#fde68a","#c7f9d8"];
-    const count = 30;
-    for(let i=0;i<count;i++){
-      const el = document.createElement("div"); el.className = "confetti-piece"; document.body.appendChild(el);
-      const left = window.innerWidth/2 + (Math.random()-0.5)*300; el.style.left = `${left}px`;
-      el.style.top = `${window.innerHeight/2 - 60}px`; el.style.background = colors[Math.floor(Math.random()*colors.length)];
-      el.style.transform = `rotate(${Math.random()*360}deg)`; el.style.opacity = 1;
-      const dur = 1000 + Math.random()*900;
-      el.animate([{ transform: `translateY(0px)`, opacity:1 },{ transform: `translateY(${200 + Math.random()*200}px)`, opacity:0 }], {duration: dur, easing: "cubic-bezier(.2,.7,.3,1)"});
-      setTimeout(()=> el.remove(), dur+120);
-    }
-  }
-
-  // window resize: re-render labels, preserving angle
-  window.addEventListener("resize", ()=> {
-    renderWheel();
-  });
-
-  // init UI
-  function initUI(){ populateSettings(); renderWheel(); }
-  initUI();
-
-  // expose for debugging
-  window.__wheel = { startContinuous, stopAndDecelerate: stopAndDecelerate || stopAndDecelerate, getItems: ()=>items };
-
-})();
+/* debug helper */
+window.addDemoApp = (obj)=>{ const a = Object.assign({id:uid(),square:null,rect:null,price:'免费'},obj); apps.unshift(a); saveApps(apps); render(); };
 </script>
 </body>
 </html>
