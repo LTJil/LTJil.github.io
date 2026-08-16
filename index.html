@@ -31,7 +31,7 @@
   .search-box input::placeholder{color:rgba(255,255,255,0.7)}
   .search-box button{padding:8px 12px;border-radius:4px;border:none;cursor:pointer;background:var(--win-btn-bg);color:#fff}
   .right-group{display:flex;gap:10px;align-items:center;flex:0 0 auto;}
-  .win-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:2px;background:var(--win-btn-bg);color:#fff;border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,0.15);transition: background .12, transform .06;}
+  .win-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:2px;background:var(--win-btn-bg);color:#fff;border:1px solid rgba(255,255,255,0.08);cursor:pointer;font-weight:600;box-shadow:0 1px 0 rgba(0,0,0,0.15);transition: background .12s, transform .06s;}
   .win-btn:hover{background:var(--win-btn-hover);transform:translateY(-1px)}
   .win-btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.14);color:#fff}
 
@@ -60,7 +60,7 @@
 
   .overlay{position:fixed;inset:0;background:var(--bg);z-index:9998;padding:18px;overflow:auto;display:none;flex-direction:column}
   .overlay .topbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-  .win-back{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:2px;background:var(--deep-green);color:#fff;border:1px solid rgba(0,0,0,0.12);cursor:pointer;font-weight:700;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.08);}
+  .win-back{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:2px;background:var(--deep-green);color:#fff;border:1px solid rgba(0,0,0,0.12);cursor:pointer;font-weight:700;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.08);} 
   .all-grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:180px;gap:12px}
   .app-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;gap:8px;border-radius:6px;background:var(--bg);border:1px solid #eee}
   .app-card img{width:90px;height:90px;object-fit:cover;border-radius:8px;display:block}
@@ -224,10 +224,63 @@ function renderRecommend(){
     <div class="small muted" style="margin-top:8px">下载量：${a.downloads||0} &nbsp; 价格：${a.price||'免费'}</div>`;
   root.appendChild(img); root.appendChild(info);
 }
-function renderRecommendedGrid(){ const grid = el('recommendedGrid'); grid.innerHTML=''; const items = apps.slice(0,6); if(!items.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } return; } items.forEach(a=>{ const t=document.createElement('div'); t.className='tile'; const i=document.createElement('img'); i.src=a.square||a.rect||placeholderSquare(); t.appendChild(i); const title=document.createElement('div'); title.className='title'; title.textContent=a.name; t.appendChild(title); t.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(t); }); for(let i=items.length;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } }
-function renderHotList(){ const grid=el('hotList'); grid.innerHTML=''; let hot=apps.filter(a=>a.downloads>0).sort((x,y)=>y.downloads-x.downloads).slice(0,6); if(!hot.length) hot=apps.slice(0,6); if(!hot.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } return; } hot.forEach(a=>{ const t=document.createElement('div'); t.className='tile'; const i=document.createElement('img'); i.src=a.square||a.rect||placeholderSquare(); t.appendChild(i); const title=document.createElement('div'); title.className='title'; title.textContent=a.name; t.appendChild(title); t.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(t); }); for(let i=hot.length;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; grid.appendChild(); } }
-function renderRandom(){ const grid=el('randomGrid'); grid.innerHTML=''; if(!apps.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='rect-tile skeleton'; grid.appendChild(); } return; } const shuffled=apps.slice().sort(()=>0.5-Math.random()).slice(0,6); shuffled.forEach(a=>{ const b=document.createElement('div'); b.className='rect-tile'; const img=document.createElement('img'); if(a.rect){ img.src=a.rect; img.style.objectFit='cover'; } else if(a.square){ img.src=a.square; img.style.objectFit='cover'; } else img.src=placeholderRect(); b.appendChild(img); b.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(b); }); for(let i=shuffled.length;i<6;i++){ const =document.createElement('div'); .className='rect-tile skeleton'; grid.appendChild(); } }
-function renderAllPreview(){ const pv = el('allPreview'); pv.innerHTML=''; const items=apps.slice(0,6); if(!items.length){ for(let i=0;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; pv.appendChild(); } return; } items.forEach(a=>{ const t=document.createElement('div'); t.className='tile'; const i=document.createElement('img'); i.src=a.square||a.rect||placeholderSquare(); t.appendChild(i); const title=document.createElement('div'); title.className='title'; title.textContent=a.name; t.appendChild(title); t.addEventListener('click', ()=>onDownload(a.id)); pv.appendChild(t); }); for(let i=items.length;i<6;i++){ const =document.createElement('div'); .className='tile skeleton'; pv.appendChild(); } }
+function renderRecommendedGrid(){
+  const grid = el('recommendedGrid'); grid.innerHTML='';
+  const items = apps.slice(0,6);
+  if(!items.length){
+    for(let i=0;i<6;i++){ const s = document.createElement('div'); s.className='tile skeleton'; grid.appendChild(s); }
+    return;
+  }
+  items.forEach(a=>{
+    const t = document.createElement('div'); t.className='tile';
+    const i = document.createElement('img'); i.src = a.square||a.rect||placeholderSquare();
+    t.appendChild(i);
+    const title = document.createElement('div'); title.className='title'; title.textContent = a.name; t.appendChild(title);
+    t.addEventListener('click', ()=>onDownload(a.id));
+    grid.appendChild(t);
+  });
+  for(let i=items.length;i<6;i++){ const s = document.createElement('div'); s.className='tile skeleton'; grid.appendChild(s); }
+}
+function renderHotList(){
+  const grid = el('hotList'); grid.innerHTML='';
+  let hot = apps.filter(a=>a.downloads>0).sort((x,y)=>y.downloads-x.downloads).slice(0,6);
+  if(!hot.length) hot = apps.slice(0,6);
+  if(!hot.length){ for(let i=0;i<6;i++){ const s=document.createElement('div'); s.className='tile skeleton'; grid.appendChild(s); } return; }
+  hot.forEach(a=>{
+    const t = document.createElement('div'); t.className='tile';
+    const i = document.createElement('img'); i.src = a.square||a.rect||placeholderSquare();
+    t.appendChild(i);
+    const title = document.createElement('div'); title.className='title'; title.textContent = a.name; t.appendChild(title);
+    t.addEventListener('click', ()=>onDownload(a.id));
+    grid.appendChild(t);
+  });
+  for(let i=hot.length;i<6;i++){ const s=document.createElement('div'); s.className='tile skeleton'; grid.appendChild(s); }
+}
+function renderRandom(){
+  const grid = el('randomGrid'); grid.innerHTML='';
+  if(!apps.length){ for(let i=0;i<6;i++){ const s=document.createElement('div'); s.className='rect-tile skeleton'; grid.appendChild(s); } return; }
+  const shuffled = apps.slice().sort(()=>0.5-Math.random()).slice(0,6);
+  shuffled.forEach(a=>{
+    const b = document.createElement('div'); b.className='rect-tile';
+    const img = document.createElement('img');
+    if(a.rect){ img.src=a.rect; img.style.objectFit='cover'; } else if(a.square){ img.src=a.square; img.style.objectFit='cover'; } else img.src = placeholderRect();
+    b.appendChild(img); b.addEventListener('click', ()=>onDownload(a.id)); grid.appendChild(b);
+  });
+  for(let i=shuffled.length;i<6;i++){ const s=document.createElement('div'); s.className='rect-tile skeleton'; grid.appendChild(s); }
+}
+function renderAllPreview(){
+  const pv = el('allPreview'); pv.innerHTML='';
+  const items = apps.slice(0,6);
+  if(!items.length){ for(let i=0;i<6;i++){ const s=document.createElement('div'); s.className='tile skeleton'; pv.appendChild(s); } return; }
+  items.forEach(a=>{
+    const t = document.createElement('div'); t.className='tile';
+    const i = document.createElement('img'); i.src = a.square||a.rect||placeholderSquare();
+    t.appendChild(i);
+    const title = document.createElement('div'); title.className='title'; title.textContent = a.name; t.appendChild(title);
+    t.addEventListener('click', ()=>onDownload(a.id)); pv.appendChild(t);
+  });
+  for(let i=items.length;i<6;i++){ const s=document.createElement('div'); s.className='tile skeleton'; pv.appendChild(s); }
+}
 
 /* interaction */
 function onDownload(appId){ const a = apps.find(x=>x.id===appId); if(!a) return alert('应用未找到'); a.downloads = (a.downloads||0) + 1; saveApps(apps); renderHotList(); if(a.downloadUrl) window.open(a.downloadUrl,'_blank'); else alert('该应用没有设置下载链接'); }
@@ -379,13 +432,13 @@ el('allBack').addEventListener('click', closeAllOverlay);
 function openAllOverlay(){ const ov = el('allOverlay'); ov.style.display='flex'; ov.setAttribute('aria-hidden','false'); renderAllGrid(); }
 function closeAllOverlay(){ const ov = el('allOverlay'); ov.style.display='none'; ov.setAttribute('aria-hidden','true'); }
 
-function renderAllGrid(){ const g=el('allGrid'); g.innerHTML=''; el('allCount').textContent = apps.length; if(!apps.length){ g.innerHTML = '<div class="small muted">暂无应用</div>'; return; } apps.forEach(a=>{ const c=document.createElement('div'); c.className='app-card'; const img=document.createElement('img'); img.src=a.square||a.rect||placeholderSquare(); const name=document.createElement('div'); name.style.fontWeight='700'; name.textContent=a.name; const desc=document.createElement('div'); desc.className='small muted'; desc.textContent=a.desc||''; const row=document.createElement('div'); row.style.display='flex'; row.style.width='100%'; row.style.justifyContent='space-between'; row.style.alignItems='center'; const btn=document.createElement('button'); btn.className='win-btn'; btn.textContent='下载'; btn.onclick = ()=>onDownload(a.id); const editBtn=document.createElement('button'); editBtn.className='win-btn ghost'; editBtn.textContent='编辑'; editBtn.onclick = ()=>{ openAdminEdit(a.id); }; row.appendChild(btn); row.appendChild(editBtn); c.appendChild(img); c.appendChild(name); c.appendChild(desc); c.appendChild(row); g.appendChild(c); }); }
+function renderAllGrid(){ const g=el('allGrid'); g.innerHTML=''; el('allCount').textContent = apps.length; if(!apps.length){ g.innerHTML = '<div class="small muted">暂无应用</div>'; return; } apps.forEach(a=>{ const c=document.createElement('div'); c.className='app-card'; const img=document.createElement('img'); img.src=a.square||a.rect||placeholderSquare(); const name=document.createElement('div'); name.style.fontWeight='700'; name.textContent=a.name; const desc=document.createElement('div'); desc.className='small muted'; desc.textContent=a.desc||''; const row=document.createElement('div'); row.style.display='flex'; row.style.width='100%'; row.style.justifyContent='space-between'; row.style.align-items='center'; const btn=document.createElement('button'); btn.className='win-btn'; btn.textContent='下载'; btn.onclick = ()=>onDownload(a.id); const editBtn=document.createElement('button'); editBtn.className='win-btn ghost'; editBtn.textContent='编辑'; editBtn.onclick = ()=>{ openAdminEdit(a.id); }; row.appendChild(btn); row.appendChild(editBtn); c.appendChild(img); c.appendChild(name); c.appendChild(desc); c.appendChild(row); g.appendChild(c); }); }
 
 /* search */
 el('searchBtn').addEventListener('click', ()=>doSearch());
 el('searchInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter') doSearch(); });
 function doSearch(){ const q = el('searchInput').value.trim(); if(!q) return alert('请输入搜索关键词'); openSearchOverlay(q); }
-function openSearchOverlay(query){ el('searchOverlay').style.display='flex'; el('searchOverlay').setAttribute('aria-hidden','false'); el('searchQueryDisplay').value = query; const  = query.toLowerCase(); const results = apps.filter(a=> (a.name && a.name.toLowerCase().includes()) || (a.desc && a.desc.toLowerCase().includes()) ); renderSearchResults(results); }
+function openSearchOverlay(query){ el('searchOverlay').style.display='flex'; el('searchOverlay').setAttribute('aria-hidden','false'); el('searchQueryDisplay').value = query; const s = query.toLowerCase(); const results = apps.filter(a=> (a.name && a.name.toLowerCase().includes(s)) || (a.desc && a.desc.toLowerCase().includes(s)) ); renderSearchResults(results); }
 el('searchBack').addEventListener('click', ()=>{ el('searchOverlay').style.display='none'; el('searchOverlay').setAttribute('aria-hidden','true'); });
 
 function renderSearchResults(list){
